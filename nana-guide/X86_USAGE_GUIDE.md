@@ -1,16 +1,16 @@
-# carrotpilot X86平台使用指南
+# carrotpilot X86 Platform User Guide
 
-本指南将详细介绍如何在Ryzen 7 4700U等X86处理器上使用carrotpilot项目，包括系统要求、安装步骤、配置过程、硬件适配、测试方法和故障排除。
+This guide provides a detailed overview of how to use the carrotpilot project on X86 processors—such as the Ryzen 7 4700U—covering system requirements, installation steps, configuration procedures, hardware compatibility, testing methods, and troubleshooting.
 
-## 1. 项目概述
+## 1. Project Overview
 
-carrotpilot是基于openpilot的自动驾驶辅助系统分支，支持多种硬件平台，包括：
-- larch64: comma设备专用的arm64架构
-- aarch64: 通用arm64架构
-- **x86_64: X86架构** (包括Ryzen系列处理器)
-- Darwin: macOS arm64架构
+carrotpilot is a fork of the openpilot advanced driver-assistance system, supporting a variety of hardware platforms, including:
+- larch64: ARM64 architecture specific to comma devices
+- aarch64: General-purpose ARM64 architecture
+- **x86_64: X86 architecture** (including the Ryzen processor series)
+- Darwin: macOS ARM64 architecture
 
-项目通过硬件抽象层（HAL）来处理不同硬件平台的差异，X86平台被识别为"PC"环境。
+The project utilizes a Hardware Abstraction Layer (HAL) to manage the differences between various hardware platforms; the X86 platform is identified as a "PC" environment.
 
 ### 1.1 项目架构
 
