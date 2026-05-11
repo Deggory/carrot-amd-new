@@ -1216,250 +1216,251 @@ carrotpilot utilizes `swaglog` as its logging system, offering flexible methods 
 
 In a PC environment, carrotpilot employs a hierarchical structure for log storage:
 
-- **进程临时日志**：存储在 `/tmp/openpilot/` 目录下，以进程名命名（如 `manager.log`、`modeld.log`）
-- **Swaglog系统日志**：存储在 `~/.comma/log/` 目录下（对应 `Paths.swaglog_root()`）
-- **主驾驶日志**：存储在 `~/.comma/media/0/realdata/` 目录下（对应 `Paths.log_root()`）
-- **控制台输出**：可以通过环境变量 `LOGPRINT` 控制控制台日志级别
+- **Process Temporary Logs**: Stored in the `/tmp/openpilot/` directory, named according to the process (e.g., `manager.log`, `modeld.log`).
+- **Swaglog System Logs**: Stored in the `~/.comma/log/` directory (corresponding to `Paths.swaglog_root()`).
+- **Main Driving Logs**: Stored in the `~/.comma/media/0/realdata/` directory (corresponding to `Paths.log_root()`).
+- **Console Output**: The console log level can be controlled via the `LOGPRINT` environment variable.
 
-**路径说明**：
-- `~/.comma/` 是PC环境下carrotpilot的主目录
-- 可以通过 `LOG_ROOT` 环境变量自定义主驾驶日志的存储路径
+**Path Explanation**:
+- `~/.comma/` is the main directory for carrotpilot in a PC environment.
+- The storage path for the main driving logs can be customized via the `LOG_ROOT` environment variable.
 
-#### 7.2.2 查看日志
+#### 7.2.2 Viewing Logs
 
 ```bash
-# 查看所有carrotpilot进程日志
+# View logs for all carrotpilot processes
 ls -la /tmp/openpilot/*.log
 
-# 实时查看manager日志
+# View manager logs in real-time
 tail -f /tmp/openpilot/manager.log
 
-# 实时查看所有日志（使用multitail或tmux分割窗口）
+# View all logs in real-time (using multitail or tmux split windows)
 multitail /tmp/openpilot/*.log
 
-# 查看最新的swaglog系统日志文件
+# View the latest Swaglog system log files
 ls -la ~/.comma/log/swaglog.* | tail -n 5
 
-# 实时查看swaglog系统日志
+# View Swaglog system logs in real-time
 tail -f ~/.comma/log/swaglog.*
 
-# 查看主驾驶日志目录
+# View the main driving log directory
 ls -la ~/.comma/media/0/realdata/
 ```
 
-#### 7.2.3 日志管理机制
+#### 7.2.3 Log Management Mechanisms
 
-carrotpilot 使用两种主要的日志管理机制：
+carrotpilot utilizes two primary log management mechanisms:
 
-##### Swaglog系统日志管理
-- **轮换策略**：
-  - 时间间隔：每60秒自动创建新日志文件
-  - 文件大小：单个文件最大256KB
-  - 保留数量：默认保留2500个日志文件
-- **文件命名**：采用序号递增命名（如 `swaglog.0000000001`、`swaglog.0000000002`）
+##### Swaglog System Log Management
+- **Rotation Policy**:
+- Time Interval: A new log file is automatically created every 60 seconds.
+- File Size: Maximum size of 256KB per individual file.
+- Retention Count: By default, 2500 log files are retained.
+- **File Naming**: Uses an incrementing sequence number naming scheme (e.g., `swaglog.0000000001`, `swaglog.0000000002`)
 
-##### 主驾驶日志管理
-- **分段机制**：
-  - 默认60秒一个日志段（可通过 `LOGGERD_SEGMENT_LENGTH` 环境变量修改）
-  - 基于时间和摄像头状态的双重轮换机制
-- **编码配置**：
-  - PC环境使用 `BIG_BOX_LOSSLESS` 编码（无损压缩）
-  - 支持高效的Cereal序列化格式
+##### Main Driving Log Management
+- **Segmentation Mechanism**:
+- Default log segment duration is 60 seconds (adjustable via the `LOGGERD_SEGMENT_LENGTH` environment variable).
+- Dual rotation mechanism based on both time and camera status.
+- **Encoding Configuration**:
+- The PC environment utilizes `BIG_BOX_LOSSLESS` encoding (lossless compression).
+- Supports the highly efficient Cereal serialization format.
 
-#### 7.2.4 环境变量配置
+#### 7.2.4 Environment Variable Configuration
 
-可以通过以下环境变量控制日志系统行为：
+The behavior of the logging system can be controlled via the following environment variables:
 
 ```bash
-# 自定义主驾驶日志存储路径
+# Customize the storage path for main driving logs
 export LOG_ROOT="/path/to/custom/logs"
 
-# 控制控制台日志级别（debug/info/warning/error）
+# Control the console log level (debug/info/warning/error)
 export LOGPRINT="debug"
 
-# 测试模式下修改日志段长度（秒）
+# Modify the log segment length (in seconds) when in test mode
 export LOGGERD_TEST=1
 export LOGGERD_SEGMENT_LENGTH=30
 
-# 为多实例部署添加路径前缀
+# Add a path prefix for multi-instance deployments
 export OPENPILOT_PREFIX="_instance1"
 ```
 
-#### 7.2.5 控制日志级别
+#### 7.2.5 Controlling Log Levels
 
 ```bash
-# 设置控制台日志级别为debug
+# Set the console log level to debug
 export LOGPRINT=debug
 
-# 设置控制台日志级别为info
+# Set the console log level to info
 export LOGPRINT=info
 
-# 设置控制台日志级别为warning（默认）
+# Set the console log level to warning (default)
 export LOGPRINT=warning
 ```
 
-### 7.3 调试工具和技巧
+### 7.3 Debugging Tools and Techniques
 
-#### 7.3.1 内置调试工具
+#### 7.3.1 Built-in Debugging Tools
 
-- **cabana**: 查看和分析CAN数据
-  ```bash
-  # 运行cabana
-  ./tools/cabana/cabana.py
-  ```
+- **cabana**: View and analyze CAN data
+```bash
+# Run cabana
+./tools/cabana/cabana.py
+```
 
-- **replay**: 回放驾驶日志
-  ```bash
-  # 回放日志
-  ./tools/replay/replay.py <route-or-filename>
-  ```
+- **replay**: Replay driving logs
+```bash
+# Replay a log
+./tools/replay/replay.py <route-or-filename>
+```
 
-- **debug_console**: 调试控制台
-  ```bash
-  # 运行调试控制台
-  ./tools/debug_console.py
-  ```
+- **debug_console**: Debug console
+```bash
+# Run the debug console
+./tools/debug_console.py
+```
 
-#### 7.3.2 进程管理和监控
+#### 7.3.2 Process Management and Monitoring
 
 ```bash
-# 查看所有carrotpilot进程
-ps aux | grep -E "python.*openpilot|modeld|loggerd|camerad|logmessaged"
+# View all carrotpilot processes
+ps aux | grep -E
+``` "python.*openpilot|modeld|loggerd|camerad|logmessaged"
 
-# 使用htop监控进程资源使用情况
+# Monitor process resource usage using htop
 htop -p $(pgrep -d, -f "python.*openpilot|modeld|loggerd|camerad")
 
-# 查看进程树
+# View the process tree
 tree $(pgrep -d, -f "python.*openpilot|modeld|loggerd|camerad")
 ```
 
-#### 7.3.3 网络和通信调试
+#### 7.3.3 Network and Communication Debugging
 
 ```bash
-# 查看ZMQ连接和端口
+# View ZMQ connections and ports
 netstat -tulpn | grep python
 
-# 使用zmq-tools查看ZMQ消息
-# 安装zmq-tools: sudo apt-get install -y zmq-tools
+# View ZMQ messages using zmq-tools
+# Install zmq-tools: sudo apt-get install -y zmq-tools
 zmq_sub tcp://127.0.0.1:5555
 ```
 
-#### 7.3.4 调试Python代码
+#### 7.3.4 Debugging Python Code
 
 ```bash
-# 使用pdb调试特定模块
+# Debug a specific module using pdb
 python -m pdb system/loggerd/loggerd.py
 
-# 在代码中设置断点
-# 在需要断点的地方添加：import pdb; pdb.set_trace()
+# Set breakpoints in the code
+# Add the following where a breakpoint is needed: import pdb; pdb.set_trace()
 ```
 
-#### 7.3.5 调试C++代码
+#### 7.3.5 Debugging C++ Code
 
 ```bash
-# 使用gdb调试C++进程
+# Debug a C++ process using gdb
 gdb --args system/modeld/modeld
 
-# 附加到运行中的进程
+# Attach to a running process
 gdb -p $(pgrep modeld)
 ```
 
-### 7.4 常见问题排查
+### 7.4 Troubleshooting Common Issues
 
-#### 7.4.1 进程无法启动
+#### 7.4.1 Process Fails to Start
 
 ```bash
-# 检查进程日志
+# Check process logs
 tail -f /tmp/openpilot/<process_name>.log
 
-# 检查进程配置
+# Check process configuration
 cat system/manager/process_config.py | grep -A 5 "<process_name>"
 
-# 手动启动进程以查看错误
+# Manually start the process to view errors
 python -m system.<module>.<process_name>
 ```
 
-#### 7.4.2 摄像头无法工作
+#### 7.4.2 Camera Not Working
 
 ```bash
-# 检查摄像头设备
+# Check camera devices
 ls -la /dev/video*
 
-# 检查摄像头权限
+# Check camera permissions
 sudo chmod 666 /dev/video0
 
-# 使用ffplay测试摄像头
+# Test the camera using ffplay
 ffplay /dev/video0
 
-# 检查摄像头进程日志
-tail -f /tmp/openpilot/webcamerad.log  # 对于USB摄像头
-tail -f /tmp/openpilot/camerad.log      # 对于专用摄像头
+# Check camera process logs
+tail -f /tmp/openpilot/webcamerad.log  # For USB cameras
+tail -f /tmp/openpilot/camerad.log      # For dedicated cameras
 ```
 
-#### 7.4.3 OpenCL加速问题
+#### 7.4.3 OpenCL Acceleration Issues
 
 ```bash
-# 检查OpenCL设备
+# Check OpenCL devices
 clinfo
 
-# 检查OpenCL驱动
-lsmod | grep amdgpu  # 对于AMD GPU
-lsmod | grep nvidia  # 对于NVIDIA GPU
+# Check OpenCL drivers
+lsmod | grep amdgpu  # For AMD GPUs
+lsmod | grep nvidia  # For NVIDIA GPUs
 
-# 设置OpenCL设备
-# 查看可用设备
+# Set OpenCL device
+# View available devices
 export OPENCL_SHOW_DEVICES=1
 python -c "from openpilot.common.clutil import get_cl_device; get_cl_device()"
 
-# 设置特定设备
+# Set a specific device
 export OPENCL_DEVICE=0
 ```
 
-#### 7.4.4 性能问题
+#### 7.4.4 Performance Issues
 
 ```bash
-# 检查CPU和内存使用情况
+# Check CPU and memory usage
 top
 
-# 检查GPU使用情况（对于AMD GPU）
+# Check GPU usage (For AMD GPUs)
 rocm-smi
 
-# 检查GPU使用情况（对于NVIDIA GPU）
+# Check GPU usage (For NVIDIA GPUs)
 nvidia-smi
 
-# 调整线程数
-export OMP_NUM_THREADS=8  # 根据CPU核心数调整
+# Adjust thread count
+export OMP_NUM_THREADS=8  # Adjust based on the number of CPU cores
 
-# 使用轻量级模式
+# Use Lite Mode
 export LITE=1
 ```
 
-### 7.5 测试和调试最佳实践
+### 7.5 Testing and Debugging Best Practices
 
-1. **隔离测试环境**：使用独立的环境进行测试，避免影响生产环境
-2. **逐步调试**：从简单的功能开始，逐步调试复杂功能
-3. **记录问题**：详细记录测试过程中遇到的问题和解决方案
-4. **使用日志**：合理使用日志记录关键信息，便于调试
-5. **测试覆盖**：确保测试覆盖主要功能和边界情况
-6. **性能监控**：在测试过程中监控系统资源使用情况
+1. **Isolate the Test Environment**: Use an independent environment for testing to avoid impacting the production environment.
+2. **Debug Incrementally**: Start with simple functions and gradually debug more complex ones.
+3. **Document Issues**: Keep detailed records of the problems encountered during testing and their corresponding solutions.
+4. **Utilize Logs**: Make effective use of logs to record key information, facilitating the debugging process.
+5. **Ensure Test Coverage**: Verify that tests cover major functionalities as well as edge cases.
+6. **Monitor Performance**: Monitor system resource usage throughout the testing process.
 
-通过这些测试和调试方法，您可以更好地理解和解决在X86平台上使用carrotpilot时遇到的问题。
+By applying these testing and debugging methods, you can gain a better understanding of—and effectively resolve—the issues encountered when using carrotpilot on the X86 platform.
 
-## 8. X86平台优化
+## 8. X86 Platform Optimization
 
-### 8.1 性能优化
+### 8.1 Performance Optimization
 
-#### 8.1.1 OpenCL加速优化
+#### 8.1.1 OpenCL Acceleration Optimization
 
-**carrotpilot默认启用OpenCL加速**，系统会自动检测并使用可用的OpenCL设备进行AI模型推理。以下是OpenCL的默认配置逻辑：
+**carrotpilot enables OpenCL acceleration by default**; the system will automatically detect and utilize available OpenCL devices for AI model inference. The following outlines the default configuration logic for OpenCL:
 
-**默认行为：**
-- **自动设备检测**：carrotpilot启动时会自动扫描所有可用的OpenCL平台和设备
-- **优先选择GPU**：系统优先选择GPU设备（`CL_DEVICE_TYPE_GPU`）进行AI模型推理
-- **降级机制**：如果GPU不可用，会自动降级使用CPU设备（`CL_DEVICE_TYPE_CPU`）
-- **错误处理**：如果找不到任何OpenCL设备，系统会报错并终止程序
+**Default Behavior:**
+- **Automatic Device Detection:** Upon startup, carrotpilot automatically scans for all available OpenCL platforms and devices.
+- **GPU Priority:** The system prioritizes GPU devices (`CL_DEVICE_TYPE_GPU`) for AI model inference.
+- **Fallback Mechanism:** If a GPU is unavailable, the system automatically falls back to using a CPU device (`CL_DEVICE_TYPE_CPU`).
+- **Error Handling:** If no OpenCL devices are found, the system reports an error and terminates the program.
 
-**设备选择逻辑（common/clutil.cc）：**
+**Device Selection Logic (common/clutil.cc):**
 ```cpp
 // OpenCL设备检测逻辑（common/clutil.cc）
 cl_device_id cl_get_device_id(cl_device_type device_type) {
@@ -1483,440 +1484,325 @@ cl_device_id cl_get_device_id(cl_device_type device_type) {
 }
 ```
 
-**验证OpenCL是否正常工作：**
+**Verifying OpenCL Functionality:**
 ```bash
-# 检查系统OpenCL设备
+# Check system OpenCL devices
 clinfo
 
-# 在carrotpilot中查看设备信息
+# View device information within carrotpilot
 python -c "from openpilot.common.clutil import get_cl_device; get_cl_device()"
 
-# 查看OpenCL设备详细信息（调试用）
+# View detailed OpenCL device information (for debugging)
 export OPENCL_SHOW_DEVICES=1
 ./launch_openpilot.sh
 ```
 
-**优化建议：**
+**Optimization Suggestions:**
 
-1. **选择合适的OpenCL设备类型**
-   - 默认使用GPU设备，但可以根据需要切换到CPU或加速器
-   - 对于集成显卡（如Ryzen 7 4700U的Vega 7），GPU通常提供最佳性能
+1. **Select the Appropriate OpenCL Device Type**
+- The GPU device is used by default, but you can switch to the CPU or an accelerator as needed.
+- For integrated graphics (such as the Vega 7 on the Ryzen 7 4700U), the GPU typically offers the best performance.
 
-2. **验证OpenCL设备**
-   ```bash
-   # 检查OpenCL设备
-   clinfo
+2. **Verify the OpenCL Device**
+```bash
+# Check OpenCL devices
+clinfo
 
-   # 监控GPU使用情况
-   rocm-smi  # AMD显卡
-   nvidia-smi  # NVIDIA显卡
-   ```
+# Monitor GPU usage
+rocm-smi  # For AMD graphics cards
+nvidia-smi  # For NVIDIA graphics cards
+```
 
-3. **调整OpenCL构建参数**
-   - OpenCL程序构建时可以设置优化参数
-   - 示例：`cl_program_from_source(ctx, device_id, src, "-cl-fast-relaxed-math")`
+3. **Adjust OpenCL Build Parameters**
+- Optimization parameters can be set during the OpenCL program build process.
+- Example: `cl_program_from_source(ctx, device_id, src, "-cl-fast-relaxed-math")`
 
-4. **确保驱动兼容性**
-   - 对于Ryzen 7 4700U，推荐使用AMD ROCm驱动6.2+版本
-   - 定期更新驱动以获得性能提升
+4. **Ensure Driver Compatibility**
+- For the Ryzen 7 4700U, using AMD ROCm driver version 6.2+ is recommended.
+- Regularly update drivers to benefit from performance improvements.
 
-#### 8.1.2 CPU优化
+#### 8.1.2 CPU Optimization
 
-1. **核心分配优化**
-   ```bash
-   # 根据CPU核心数调整线程数（Ryzen 7 4700U有8个核心）
-   echo "export OMP_NUM_THREADS=8" >> .env
+1. **Core Allocation Optimization**
+```bash
+# Adjust the number of threads based on the CPU core count (the Ryzen 7 4700U has 8 cores)
+echo "export OMP_NUM_THREADS=8" >> .env
 
-   # 设置进程优先级
-   nice -n -10 ./launch_openpilot.sh
-   ```
+# Set process priority
+nice -n -10 ./launch_openpilot.sh
+```
 
-2. **CPU频率控制**
-   ```bash
-   # 对于Intel CPU
-   cpupower frequency-set -g performance
+2. **CPU Frequency Control**
+```bash
+# For Intel CPUs
+cpupower frequency-set -g performance
 
-   # 对于AMD CPU
-   sudo apt-get install -y cpupowerutils
-   cpupower frequency-set -g performance
-   ```
+# For AMD CPUs
+sudo apt-get install -y cpupowerutils
+cpupower frequency-set -g performance
+```
 
-3. **禁用不必要的CPU功能**
-   ```bash
-   # 禁用超线程（如果需要）
-   echo "export DISABLE_HYPERTHREADING=1" >> .env
-   ```
+3. **Disable Unnecessary CPU Features**
+```bash
+# Disable Hyper-Threading (if necessary)
+echo "export DISABLE_HYPERTHREADING=1" >> .env
+```
 
-#### 8.1.3 内存优化
+#### 8.1.3 Memory Optimization
 
-1. **内存分配优化**
-   ```bash
-   # 增加Python进程可用内存
-   echo "export PYTHON_LIMITED_API=1" >> .env
+1. **Memory Allocation Optimization**
+```bash
+# Increase available memory for Python processes
+echo "export PYTHON_LIMITED_API=1" >> .env
 
-   # 设置内存限制（可选）
-   echo "export MEMORY_LIMIT=16GB" >> .env
-   ```
+# Set memory limit (Optional)
+echo "export MEMORY_LIMIT=16GB" >> .env
+```
 
-2. **减少内存碎片**
-   - 定期重启carrotpilot以释放内存
-   - 关闭不必要的后台进程
+2. **Reduce Memory Fragmentation**
+- Periodically restart carrotpilot to free up memory
+- Close unnecessary background processes
 
-3. **使用交换空间**
-   ```bash
-   # 检查交换空间
-   free -h
+3. **Use Swap Space**
+```bash
+# Check swap space
+free -h
 
-   # 如果需要，增加交换空间
-   sudo fallocate -l 8G /swapfile
-   sudo chmod 600 /swapfile
-   sudo mkswap /swapfile
-   sudo swapon /swapfile
-   ```
+# Increase swap space if needed
+sudo fallocate -l 8G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+```
 
-#### 8.1.4 存储优化
+#### 8.1.4 Storage Optimization
 
-1. **使用SSD**
-   - 确保carrotpilot安装在SSD上，以提高模型加载和数据读写速度
+1. **Use an SSD**
+- Ensure carrotpilot is installed on an SSD to improve model loading and data read/write speeds
 
-2. **优化临时文件位置**
-   ```bash
-   # 将临时文件目录指向SSD上的位置
-   echo "export TMPDIR=/path/to/ssd/tmp" >> .env
-   ```
+2. **Optimize Temporary File Location**
+```bash
+# Point the temporary file directory to a location on the SSD
+echo "export TMPDIR=/path/to/ssd/tmp" >> .env
+```
 
-3. **减少日志写入**
-   ```bash
-   # 降低日志级别以减少磁盘写入
-   echo "export LOGPRINT=warning" >> .env
-   ```
+3. **Reduce Log Writes**
+```bash
+# Lower the log level to reduce disk writes
+echo "export LOGPRINT=warning" >> .env
+```
 
-### 8.2 电源管理
+### 8.2 Power Management
 
-1. **电源模式调整**
-   ```bash
-   # 禁用电源节省模式（提高性能）
-   echo "export POWER_SAVE=0" >> .env
+1. **Power Mode Adjustment**
+```bash
+# Disable power-saving mode (to boost performance)
+echo "export POWER_SAVE=0" >> .env
 
-   # 或启用性能模式
-   echo "export PERFORMANCE_MODE=1" >> .env
-   ```
+# Or enable performance mode
+echo "export PERFORMANCE_MODE=1" >> .env
+```
 
-2. **温度监控与散热**
-   ```bash
-   # 监控CPU温度
-   sensors
+2. **Temperature Monitoring and Cooling**
+```bash
+# Monitor CPU temperature
+sensors
 
-   # 监控GPU温度
-   rocm-smi --showtemp  # AMD显卡
-   nvidia-smi -q -d TEMPERATURE  # NVIDIA显卡
-   ```
+# Monitor GPU temperature
+rocm-smi --showtemp  # AMD Graphics Cards
+nvidia-smi -q -d TEMPERATURE  # NVIDIA Graphics Cards
+```
 
-3. **笔记本电源优化**
-   - 连接电源适配器以获得最佳性能
-   - 使用高性能电源计划
+3. **Laptop Power Optimization**
+- Connect the power adapter for optimal performance
+- Use a high-performance power plan
 
-### 8.3 显示设置
+### 8.3 Display Settings
 
-1. **分辨率和缩放优化**
-   ```bash
-   # 设置UI缩放比例
-   echo "export SCALE=2" >> .env  # 高分辨率屏幕推荐2x缩放
+1. **Resolution and Scaling Optimization**
+```bash
+# Set UI scaling ratio
+echo "export SCALE=2" >> .env  # 2x scaling recommended for high-resolution screens
 
-   # 禁用全屏模式
-   echo "export WINDOWED=1" >> .env
-   ```
+# Disable full-screen mode
+echo "export WINDOWED=1" >> .env
+```
 
-2. **图形渲染优化**
-   - 确保显卡驱动支持OpenGL ES 3.0+
-   - 对于集成显卡，启用硬件加速
+2. **Graphics Rendering Optimization**
+- Ensure your graphics card drivers support OpenGL ES 3.0+.
+- For integrated graphics, enable hardware acceleration.
 
-### 8.4 网络优化
+### 8.4 Network Optimization
 
-1. **减少网络延迟**
-   - 使用有线网络连接（如果可能）
-   - 关闭不必要的网络服务
+1. **Reduce Network Latency**
+- Use a wired network connection (if possible).
+- Disable unnecessary network services.
 
-2. **数据上传优化**
-   ```bash
-   # 限制数据上传速率
-   echo "export UPLOAD_RATE_LIMIT=1000000" >> .env  # 1Mbps
+2. **Data Upload Optimization**
+```bash
+# Limit data upload rate
+echo "export UPLOAD_RATE_LIMIT=1000000" >> .env  # 1 Mbps
 
-   # 禁用自动数据上传
-   echo "export DISABLE_UPLOAD=1" >> .env
-   ```
+# Disable automatic data uploads
+echo "export DISABLE_UPLOAD=1" >> .env
+```
 
-### 8.5 轻量级模式
+### 8.5 Lightweight Mode
 
-使用轻量级模式可以显著提高性能：
+Enabling Lightweight Mode can significantly boost performance:
 
 ```bash
 echo "export LITE=1" >> .env
 ```
 
-轻量级模式会：
-- 禁用部分非核心功能
-- 减少内存使用
-- 降低CPU负载
+Lightweight Mode will:
+- Disable certain non-essential features.
+- Reduce memory usage.
+- Lower CPU load.
 
-### 8.6 性能监控与分析
+### 8.6 Performance Monitoring and Analysis
 
-1. **实时性能监控**
-   ```bash
-   # 使用htop监控CPU和内存使用
-   htop -p $(pgrep -d, -f "python.*openpilot|modeld|loggerd|camerad")
+1. **Real-time Performance Monitoring**
+```bash
+# Use htop to monitor CPU and memory usage
+htop -p $(pgrep -d, -f "python.*openpilot|modeld|loggerd|camerad")
 
-   # 监控GPU使用情况
-   rocm-smi --showutilization  # AMD显卡
-   nvidia-smi dmon  # NVIDIA显卡
-   ```
+# Monitor GPU usage
+rocm-smi --showutilization  # For AMD GPUs
+nvidia-smi dmon  # For NVIDIA GPUs
+```
 
-2. **性能分析工具**
-   ```bash
-   # 使用perf分析CPU性能
-   perf record -F 99 -p $(pgrep modeld) -- sleep 30
-   perf report
+2. **Performance Analysis Tools**
+```bash
+# Use perf to analyze CPU performance
+perf record -F 99 -p $(pgrep modeld) -- sleep 30
+perf report
 
-   # 使用nvprof分析CUDA性能（NVIDIA）
-   nvprof ./system/modeld/modeld
-   ```
+# Use nvprof to analyze CUDA performance (NVIDIA)
+nvprof ./system/modeld/modeld
+```
 
-3. **日志分析**
-   ```bash
-   # 查看性能相关日志
-   grep -i "performance" /tmp/openpilot/*.log
-   grep -i "fps" /tmp/openpilot/modeld.log
-   ```
+3. **Log Analysis**
+```bash
+# View performance-related logs
+grep -i "performance" /tmp/openpilot/*.log
+grep -i "fps" /tmp/openpilot/modeld.log
+```
 
-通过以上优化措施，您可以在Ryzen 7 4700U等X86处理器上获得最佳的carrotpilot性能体验。
+By applying the optimization measures outlined above, you can—on a Ryzen 7— Achieve the optimal carrotpilot performance experience on x86 processors such as the 4700U. ## 9. Troubleshooting Common Issues
 
-## 9. 常见问题解决
+### 9.1 OpenCL-Related Errors
 
-### 9.1 OpenCL相关错误
-
-#### 9.1.1 找不到OpenCL设备
+#### 9.1.1 OpenCL Device Not Found
 
 ```bash
-# 检查OpenCL设备
+# Check for OpenCL devices
 clinfo
 
-# 如果没有输出或显示"No devices found"
-# 1. 检查驱动是否正确安装
-# 对于AMD Ryzen 7 4700U
+# If there is no output or it displays "No devices found":
+# 1. Check if the drivers are installed correctly
+# For AMD Ryzen 7 4700U:
 apt-get install -y rocm-opencl rocm-opencl-dev
 
-# 2. 检查用户组权限
+# 2. Check user group permissions
 sudo usermod -a -G render $USER
 sudo usermod -a -G video $USER
-# 注销并重新登录以应用权限更改
+# Log out and log back in to apply the permission changes
 
-# 3. 检查显卡是否被正确识别
+# 3. Check if the graphics card is correctly recognized
 lspci | grep -E "VGA|Display"
 ```
 
-#### 9.1.2 OpenCL构建失败
+#### 9.1.2 OpenCL Build Failure
 
 ```bash
-# 检查OpenCL构建日志
+# Check the OpenCL build logs
 cat /tmp/openpilot/modeld.log | grep -i "opencl\|build\|error"
 
-# 解决方案：
-# 1. 确保OpenCL驱动版本与项目兼容
-# 2. 尝试降低OpenCL优化级别
-# 3. 检查GPU内存是否充足
+# Solutions:
+# 1. Ensure the OpenCL driver version is compatible with the project
+# 2. Try lowering the OpenCL optimization level
+# 3. Check if there is sufficient GPU memory available
 ```
 
-#### 9.1.3 OpenCL内存分配失败
+#### 9.1.3 OpenCL Memory Allocation Failure
 
 ```bash
-# 检查GPU内存使用情况
-rocm-smi --showmeminfo vram  # AMD显卡
-nvidia-smi --query-gpu=memory.used --format=csv  # NVIDIA显卡
+# Check GPU memory usage
+rocm-smi --showmeminfo vram  # AMD Graphics Cards
+nvidia-smi --query-gpu=memory.used --format=csv  # NVIDIA Graphics Cards
 
-# 解决方案：
-# 1. 关闭其他占用GPU内存的应用
-# 2. 增加系统交换空间
-# 3. 尝试使用CPU模式运行（临时解决方案）
+# Solutions:
+# 1. Close other applications that are consuming GPU memory
+# 2. Increase the system swap space
+# 3. Try running in CPU mode (temporary workaround)
 export OPENCL_DEVICE_TYPE=CPU
 ```
 
-### 9.2 摄像头相关问题
+### 9.2 Camera-Related Issues
 
-#### 9.2.1 摄像头无法识别
+#### 9.2.1 Camera Not Recognized
 
 ```bash
-# 检查摄像头设备
+# Check for camera devices
 ls -la /dev/video*
 
-# 检查摄像头权限
+# Check camera permissions
 sudo chmod 666 /dev/video0
 
-# 检查摄像头是否被其他程序占用
+# Check if the camera is being used by another program
 lsof /dev/video0
 
-# 如果没有摄像头设备，检查USB连接
+# If no camera devices are listed, check the USB connection
 lsusb | grep -i cam
 
-# 重启摄像头服务
+# Restart the camera service
 sudo modprobe -r uvcvideo
 sudo modprobe uvcvideo
 ```
 
-#### 9.2.2 摄像头画面黑屏或闪烁
+#### 9.2.2 Camera feed is black or flickering
 
 ```bash
-# 检查摄像头分辨率设置
+# Check camera resolution settings
 v4l2-ctl -d /dev/video0 --list-formats-ext
 
-# 尝试降低分辨率
+# Try lowering the resolution
 export WEBCAM_WIDTH=1280
 export WEBCAM_HEIGHT=720
 export WEBCAM_FPS=30
 
-# 检查摄像头电源供应（USB摄像头）
-# 尝试使用USB 3.0端口
-# 避免使用USB集线器（可能供电不足）
+# Check camera power supply (for USB cameras)
+# Try using a USB 3.0 port
+# Avoid using USB hubs (may provide insufficient power)
 ```
 
-#### 9.2.3 摄像头延迟过高
+#### 9.2.3 Excessive camera latency
 
 ```bash
-# 检查系统资源使用情况
+# Check system resource usage
 top -p $(pgrep camerad)
 
-# 尝试降低摄像头分辨率
-# 关闭其他占用CPU/GPU资源的应用
-# 确保使用USB 3.0端口（如果支持）
+# Try lowering the camera resolution
+# Close other applications consuming CPU/GPU resources
+# Ensure a USB 3.0 port is used (if supported)
 ```
 
-### 9.3 进程相关问题
+### 9.3 Process-related issues
 
-#### 9.3.1 进程启动失败
+#### 9.3.1 Process failed to start
 
 ```bash
-# 检查进程日志
+# Check process logs
 tail -f /tmp/openpilot/<process_name>.log
 
-# 检查进程配置
+# Check process configuration
 cat system/manager/process_config.py | grep -A 5 "<process_name>"
 
-# 手动启动进程以查看错误
+# Manually start the process to view errors
 python -m system.<module>.<process_name>
 
-# 检查Python依赖
-pip list | grep -i <required_dependency>
-```
-
-#### 9.3.2 进程意外退出
-
-```bash
-# 检查核心转储文件
-ls -la /tmp/openpilot/*.core
-
-# 使用gdb分析核心转储
-gdb <executable_path> <core_file_path>
-
-# 检查系统资源限制
-ulimit -a
-
-# 增加进程文件描述符限制
-echo "ulimit -n 65535" >> ~/.bashrc
-source ~/.bashrc
-```
-
-#### 9.3.3 特定进程无法在PC上运行
-
-```bash
-# 检查进程是否在PC上禁用
-cat system/manager/process_config.py | grep -A 5 "<process_name>" | grep "enabled="
-
-# 如果enabled=not PC，说明该进程在PC上默认禁用
-# 要启用该进程，修改process_config.py
-# 例如启用sensord进程
-sed -i 's/enabled=not PC/enabled=True/' system/manager/process_config.py
-```
-
-### 9.4 UI相关问题
-
-#### 9.4.1 UI显示问题
-
-```bash
-# 调整UI缩放比例
-export SCALE=2
-
-# 禁用全屏模式
-export WINDOWED=1
-
-# 检查显卡驱动是否最新
-# 对于AMD显卡
-apt-get install -y xserver-xorg-video-amdgpu
-
-# 对于NVIDIA显卡
-apt-get install -y nvidia-driver-535
-
-# 检查是否有其他窗口管理器冲突
-# 暂时关闭其他桌面环境或窗口管理器
-```
-
-#### 9.4.2 UI响应缓慢
-
-```bash
-# 检查系统资源使用情况
-htop -p $(pgrep -d, -f "python.*ui")
-
-# 启用轻量级模式
-export LITE=1
-
-# 降低UI分辨率
-export UI_RESOLUTION=720p
-```
-
-### 9.5 权限相关问题
-
-#### 9.5.1 无法访问设备文件
-
-```bash
-# 检查设备文件权限
-ls -la /dev/video* /dev/tty* /dev/usb* /dev/sd*
-
-# 为用户添加适当的权限
-sudo usermod -a -G dialout $USER  # 串行设备
-sudo usermod -a -G plugdev $USER  # USB设备
-sudo usermod -a -G disk $USER     # 存储设备
-# 注销并重新登录以应用权限更改
-```
-
-#### 9.5.2 执行权限问题
-
-```bash
-# 检查脚本执行权限
-chmod +x ./launch_openpilot.sh
-chmod +x ./tools/*.sh
-
-# 检查Python模块是否可执行
-chmod +x -R ./selfdrive/
-```
-
-### 9.6 环境配置问题
-
-#### 9.6.1 环境变量未生效
-
-```bash
-# 检查.env文件内容
-cat .env
-
-# 确保环境变量被正确加载
-source .env
-
-# 验证环境变量
-printenv | grep -E "ZMQ|OPENCL|USE_WEBCAM|PYTHONPATH"
-
-# 如果使用bash脚本启动，确保脚本正确加载.env文件
-# 在launch_openpilot.sh中添加：
-# if [ -f .env ]; then
-#   source .env
-# fi
-```
+#
 
 #### 9.6.2 Python路径错误
 
@@ -1930,229 +1816,225 @@ export PYTHONPATH=$(pwd):$PYTHONPATH
 # 测试Python模块导入
 python -c "import cereal.messaging; print('Import successful')"
 ```
+### 9.7 Dependency Installation Issues
 
-### 9.7 依赖安装问题
-
-#### 9.7.1 系统依赖安装失败
+#### 9.7.1 System Dependency Installation Failure
 
 ```bash
-# 检查Ubuntu版本
+# Check Ubuntu version
 lsb_release -a
 
-# 更新包列表
+# Update package list
 apt-get update
 
-# 尝试手动安装失败的依赖
+# Attempt to manually install the failed dependency
 apt-get install -y <failed_dependency>
 
-# 如果是特定版本问题，尝试使用--fix-missing选项
+# If the issue involves specific versions, try using the --fix-missing option
 apt-get install -f -y
 ```
 
-#### 9.7.2 Python依赖安装失败
+#### 9.7.2 Python Dependency Installation Failure
 
 ```bash
-# 检查Python版本
+# Check Python version
 python --version
 
-# 确保使用项目推荐的Python版本（3.10+）
+# Ensure you are using the Python version recommended by the project (3.10+)
 
-# 检查uv包管理器
+# Check for the 'uv' package manager
 which uv
 
-# 尝试重新安装Python依赖
+# Attempt to reinstall Python dependencies
 rm -rf ~/.cache/uv
 ./tools/install_python_dependencies.sh
 
-# 如果仍然失败，尝试手动运行uv sync
+# If it still fails, try running 'uv sync' manually
 uv sync --frozen --all-extras
 
-**注意**：请不要使用`pip install`命令手动安装依赖，这可能导致依赖版本冲突。所有依赖都应通过`pyproject.toml`和`uv sync`管理。
-```
+**Note:** Please do not use the `pip install` command to manually install dependencies, as this may lead to dependency version conflicts. All dependencies should be managed via `pyproject.toml` and `uv sync`. ```
 
-### 9.8 性能相关问题
+### 9.8 Performance-Related Issues
 
-#### 9.8.1 系统卡顿或响应缓慢
+#### 9.8.1 System Lag or Slow Response
 
 ```bash
-# 检查CPU和内存使用情况
+# Check CPU and memory usage
 top
 
-# 检查GPU使用情况
-rocm-smi --showutilization  # AMD显卡
-nvidia-smi dmon  # NVIDIA显卡
+# Check GPU usage
+rocm-smi --showutilization  # AMD GPUs
+nvidia-smi dmon  # NVIDIA GPUs
 
-# 解决方案：
-# 1. 启用轻量级模式
+# Solutions:
+# 1. Enable Lightweight Mode
 export LITE=1
 
-# 2. 调整线程数
+# 2. Adjust the number of threads
 export OMP_NUM_THREADS=8
 
-# 3. 关闭不必要的后台进程
-pkill -f "chrome|firefox|steam"  # 示例：关闭浏览器和游戏
+# 3. Close unnecessary background processes
+pkill -f "chrome|firefox|steam"  # Example: Close browsers and games
 ```
 
-#### 9.8.2 模型推理速度慢
+#### 9.8.2 Slow Model Inference Speed
 
 ```bash
-# 检查模型d日志
+# Check modeld logs
 cat /tmp/openpilot/modeld.log | grep -i "fps\|latency\|inference"
 
-# 解决方案：
-# 1. 确保OpenCL加速已启用
-# 2. 尝试降低模型复杂度（如果支持）
-# 3. 关闭其他占用GPU资源的应用
+# Solutions:
+# 1. Ensure OpenCL acceleration is enabled
+# 2. Try reducing model complexity (if supported)
+# 3. Close other applications consuming GPU resources
 ```
 
-### 9.9 通信相关问题
+### 9.9 Communication-Related Issues
 
-#### 9.9.1 ZMQ通信错误
+#### 9.9.1 ZMQ Communication Errors
 
 ```bash
-# 检查ZMQ是否已启用
+# Check if ZMQ is enabled
 echo $ZMQ
 
-# 如果未启用，添加到.env文件
+# If not enabled, add it to the .env file
 echo "export ZMQ=1" >> .env
 
-# 检查ZMQ端口是否被占用
+# Check if the ZMQ port is already in use
 netstat -tulpn | grep 5555
 
-# 如果端口被占用，尝试修改端口配置或杀死占用进程
+# If the port is in use, try modifying the port configuration or killing the occupying process
 pkill -f "python.*messaging"
 ```
 
-### 9.10 构建相关问题
+### 9.10 Build-Related Issues
 
-#### 9.10.1 构建失败
+#### 9.10.1 Build Failure
 
 ```bash
-# 检查构建日志
+# Check build logs
 cat /tmp/scons.log | grep -i "error\|warning"
 
-# 检查编译器是否正确安装
+# Check if the compiler is installed correctly
 gcc --version
 clang --version
 
-# 检查构建依赖
+# Check build dependencies
 apt-get install -y build-essential clang capnproto libcapnp-dev
 
-# 清理之前的构建并重新构建
+# Clean previous builds and rebuild
 scons -c
 scons -j$(nproc)
 ```
 
-#### 9.10.2 架构检测错误
+#### 9.10.2 Architecture Detection Errors
 
 ```bash
-# 检查当前架构
+# Check the current architecture
 uname -m
 
-# 如果显示不是x86_64，检查系统是否为64位
+# If the output is not x86_64, check if the system is 64-bit
 file /sbin/init
 
-# 确保构建命令正确
+# Ensure the build command is correct
 arch=$(uname -m)
 echo "Building for architecture: $arch"
 scons -j$(nproc) ARCH=$arch
 ```
 
-### 9.11 传感器模拟问题
+### 9.11 Sensor Simulation Issues
 
-#### 9.11.1 模拟传感器不工作
+#### 9.11.1 Simulated Sensors Not Working
 
 ```bash
-# 确保启用了传感器模拟
+# Ensure sensor simulation is enabled
 export SIMULATE_SENSORS=1
 
-# 检查传感器模拟日志
+# Check sensor simulation logs
 cat /tmp/openpilot/sensord.log | grep -i "simulate\|mock"
 
-# 检查传感器配置
+# Check sensor configuration
 cat system/sensord/sensord.py | grep -A 10 "simulate"
 ```
 
-### 9.12 通用故障排除步骤
+### 9.12 General Troubleshooting Steps
 
-1. **查看日志**：首先检查相关进程的日志文件
-   ```bash
-   tail -f /tmp/openpilot/*.log
-   ```
-
-2. **验证环境**：确保所有环境变量正确设置
-   ```bash
-   printenv | grep -E "ZMQ|PYTHONPATH|USE_WEBCAM|OPENCL"
-   ```
-
-3. **检查依赖**：确保所有系统和Python依赖都已正确安装
-   ```bash
-   ./tools/install_ubuntu_dependencies.sh
-   ./tools/install_python_dependencies.sh
-   ```
-
-4. **验证硬件**：确保所有硬件设备都被正确识别和配置
-   ```bash
-   lsusb
-   lspci
-   clinfo
-   ```
-
-5. **重启服务**：尝试重启carrotpilot服务
-   ```bash
-   pkill -f "python.*openpilot|modeld|loggerd|camerad"
-   ./launch_openpilot.sh
-   ```
-
-6. **检查更新**：确保使用最新的项目代码和驱动
-   ```bash
-   git pull
-   git lfs pull
-   apt-get update && apt-get upgrade -y
-   ```
-
-通过以上故障排除方法，您应该能够解决在X86平台上使用carrotpilot时遇到的大多数问题。如果问题仍然存在，建议查看项目的GitHub Issues页面或加入社区讨论寻求帮助。
-
-## 10. 开发与定制
-
-### 10.1 修改硬件配置
-
-如果需要修改PC硬件配置，可以编辑：
-- `system/hardware/pc/hardware.py`: PC硬件抽象层
-- `system/hardware/pc/hardware.h`: C++硬件定义
-
-### 10.2 添加新功能
-
-项目采用模块化设计，添加新功能时：
-1. 创建新的模块或修改现有模块
-2. 在`system/manager/process_config.py`中添加进程配置
-3. 确保在PC上正确测试
-
-## 11. 技术支持
-
-- **GitHub Issues**: 在项目仓库提交问题
-- **社区论坛**: 加入carrotpilot社区寻求帮助
-- **Discord**: 参与discord.comma.ai讨论
-- **文档**: 查看项目docs目录下的文档
-
-## 12. 安全声明
-
-- carrotpilot是自动驾驶辅助系统，不是全自动驾驶系统
-- 驾驶过程中请始终保持专注，随时准备接管车辆
-- 遵守当地交通法规
-- 在PC上测试时，确保在安全的环境中进行
-
-## 13. 桌面启动图标和开机自动启动
-
-为了方便日常使用，您可以创建桌面启动图标和设置开机自动启动。
-
-### 13.1 创建桌面启动图标
-
-#### 方法一：手动创建.desktop文件
-
-1. **创建桌面启动文件**：
+1. **Check Logs**: First, inspect the log files for relevant processes.
 ```bash
-# 创建桌面启动文件
+tail -f /tmp/openpilot/*.log
+```
+
+2. **Verify Environment**: Ensure all environment variables are set correctly.
+```bash
+printenv | grep -E "ZMQ|PYTHONPATH|USE_WEBCAM|OPENCL"
+```
+
+3. **Check Dependencies**: Ensure all system and Python dependencies are installed correctly.
+```bash
+./tools/install_ubuntu_dependencies.sh
+./tools/install_python_dependencies.sh
+```
+
+4. **Verify Hardware**: Ensure all hardware devices are correctly recognized and configured.
+```bash
+lsusb
+lspci
+clinfo
+```
+
+5. **Restart Services**: Try restarting the carrotpilot services.
+```bash
+pkill -f "python.*openpilot|modeld|loggerd|camerad"
+./launch_openpilot.sh
+```
+
+6. **Check for Updates**: Ensure you are using the latest project code and drivers.
+```bash
+git pull
+git lfs pull
+apt-get update && apt-get upgrade -y
+```
+
+By following the troubleshooting methods above, you should be able to resolve most issues encountered while using carrotpilot on the X86 platform. If the issue persists, it is recommended to check the project's GitHub Issues page or join the community discussion to seek assistance.
+
+## 10. Development and Customization
+
+### 10.1 Modifying Hardware Configuration
+
+If you need to modify the PC hardware configuration, you can edit the following files:
+- `system/hardware/pc/hardware.py`: PC Hardware Abstraction Layer
+- `system/hardware/pc/hardware.h`: C++ Hardware Definitions
+
+### 10.2 Adding New Features
+
+The project employs a modular design. When adding new features:
+1. Create a new module or modify an existing one.
+2. Add the process configuration in `system/manager/process_config.py`.
+3. Ensure that the changes are thoroughly tested on a PC.
+
+## 11. Technical Support
+
+- **GitHub Issues**: Submit issues in the project repository.
+- **Community Forum**: Join the carrotpilot community to seek assistance.
+- **Discord**: Participate in discussions at discord.comma.ai.
+- **Documentation**: Refer to the documentation located in the project's `docs` directory.
+
+## 12. Safety Statement
+
+- carrotpilot is an advanced driver-assistance system (ADAS), not a fully autonomous driving system.
+- Always remain attentive while driving and be prepared to take over control of the vehicle at any time.
+- Adhere to all local traffic laws and regulations.
+- When testing on a PC, ensure that you do so in a safe and controlled environment.
+
+## 13. Desktop Shortcuts and Automatic Startup
+
+To facilitate daily usage, you can create a desktop shortcut and configure the system to launch automatically upon startup. ### 13.1 Creating a Desktop Launcher Icon
+
+#### Method 1: Manually Creating a .desktop File
+
+1. **Create the desktop launcher file**:
+```bash
+# Create the desktop launcher file
 cat > ~/Desktop/carrotpilot.desktop << 'EOF'
 [Desktop Entry]
 Version=1.0
@@ -2166,39 +2048,39 @@ Terminal=true
 StartupNotify=false
 EOF
 
-# 路径已设置为实际路径，无需替换
+# The path has already been set to the actual path; no replacement is needed.
 
-# 设置可执行权限
+# Set executable permissions
 chmod +x ~/Desktop/carrotpilot.desktop
 ```
 
-2. **使用项目图标**（如果可用）：
+2. **Use the project icon** (if available):
 ```bash
-# 检查是否有图标文件
+# Check if the icon file exists
 if [ -f "/home/ubuntu/carrotpilot/selfdrive/assets/icon.png" ]; then
-    echo "使用项目图标文件"
+echo "Using the project icon file"
 else
-    # 使用系统默认图标
-    sed -i "s|Icon=/home/ubuntu/carrotpilot/selfdrive/assets/icon.png|Icon=system-run|g" ~/Desktop/carrotpilot.desktop
+# Use the system default icon
+sed -i "s|Icon=/home/ubuntu/carrotpilot/selfdrive/assets/icon.png|Icon=system-run|g" ~/Desktop/carrotpilot.desktop
 fi
 ```
 
-#### 方法二：使用图形界面创建
+#### Method 2: Creating via the Graphical Interface
 
-1. 右键点击桌面，选择"创建启动器"或"创建快捷方式"
-2. 填写以下信息：
-   - **名称**: carrotpilot C3
-   - **命令**: `/bin/bash -c "cd /home/ubuntu/carrotpilot && ./launch_chffrplus.sh"`
-- **工作目录**: /home/ubuntu/carrotpilot
-   - **图标**: 选择项目中的图标文件或系统图标
+1. Right-click on the desktop and select "Create Launcher" or "Create Shortcut."
+2. Fill in the following information:
+- **Name**: carrotpilot C3
+- **Command**: `/bin/bash -c "cd /home/ubuntu/carrotpilot && ./launch_chffrplus.sh"`
+- **Working Directory**: /home/ubuntu/carrotpilot
+- **Icon**: Select the icon file from the project directory or a system icon.
 
-### 13.2 设置开机自动启动
+### 13.2 Setting Up Automatic Startup at Boot
 
-#### 方法一：使用systemd服务（推荐）
+#### Method 1: Using a systemd Service (Recommended)
 
-1. **创建systemd服务文件**：
+1. **Create the systemd service file**:
 ```bash
-# 创建服务文件
+# Create the service file
 sudo tee /etc/systemd/system/carrotpilot.service > /dev/null << EOF
 [Unit]
 Description=carrotpilot C3 Autonomous Driving Assistant
@@ -2220,61 +2102,26 @@ WantedBy=multi-user.target
 EOF
 ```
 
-2. **启用并启动服务**：
+2. **Enable and Start the Service**:
 ```bash
-# 重新加载systemd配置
+# Reload systemd configuration
 sudo systemctl daemon-reload
 
-# 启用开机自启动
+# Enable automatic startup at boot
 sudo systemctl enable carrotpilot.service
 
-# 立即启动服务
+# Start the service immediately
 sudo systemctl start carrotpilot.service
 
-# 检查服务状态
+# Check the service status
 sudo systemctl status carrotpilot.service
 ```
 
-#### 方法二：使用桌面环境自启动
+#### Method 2: Using the Desktop Environment's Startup Manager
 
-1. **GNOME桌面环境**：
+1. **GNOME Desktop Environment**:
 ```bash
-# 创建自启动文件
-mkdir -p ~/.config/autostart
-cat > ~/.config/autostart/carrotpilot.desktop << EOF
-[Desktop Entry]
-Type=Application
-Name=Carrotpilot Pc
-Exec=gnome-terminal --title="Carrotpilot Logs" -- bash -c "cd /home/ubuntu/carrotpilot && bash /home/ubuntu/carrotpilot/nana-guide/start_carrotpilot.sh"
-Hidden=false
-NoDisplay=false
-X-GNOME-Autostart-enabled=true
-EOF
-```
-
-2. **KDE桌面环境**：
-```bash
-# 创建自启动脚本
-cat > ~/.config/autostart/carrotpilot.sh << EOF
-#!/bin/bash
-cd $(pwd)
-./launch_chffrplus.sh
-EOF
-chmod +x ~/.config/autostart/carrotpilot.sh
-
-# 添加到KDE自启动
-kwriteconfig5 --file kwinrc --group Autostart --key carrotpilot "$(pwd)/launch_chffrplus.sh"
-```
-
-#### 方法三：使用crontab（简单方法）
-
-```bash
-# 编辑当前用户的crontab
-crontab -e
-
-# 添加以下行（在@reboot行）：
-@reboot sleep 30 && cd /home/ubuntu/carrotpilot && ./launch_chffrplus.sh
-```
+# Create startup entry
 
 ### 13.3 启动脚本优化
 
@@ -2295,54 +2142,54 @@ if [ -z "$DISPLAY" ]; then
     exit 1
 fi
 
-# 设置环境变量
+# Set environment variables
 export PYTHONPATH="$(pwd)"
 export ZMQ=1
 
-# 检查虚拟环境
+# Check for virtual environment
 if [ -f ".venv/bin/activate" ]; then
-    source .venv/bin/activate
+source .venv/bin/activate
 fi
 
-# 启动carrotpilot
-echo "启动carrotpilot C3..."
+# Launch carrotpilot
+echo "Launching carrotpilot C3..."
 ./launch_chffrplus.sh
 EOF
 
 chmod +x start_carrotpilot.sh
 ```
 
-### 13.4 注意事项
+### 13.4 Important Notes
 
-1. **权限问题**：确保启动脚本有执行权限
-2. **路径问题**：使用绝对路径或正确的工作目录
-3. **环境变量**：确保必要的环境变量已设置
-4. **依赖检查**：启动前检查所有依赖是否已安装
-5. **日志记录**：建议将输出重定向到日志文件以便调试
+1. **Permissions:** Ensure the startup script has execute permissions.
+2. **Paths:** Use absolute paths or ensure the working directory is set correctly.
+3. **Environment Variables:** Verify that all necessary environment variables have been set.
+4. **Dependency Check:** Before launching, verify that all dependencies are installed.
+5. **Logging:** It is recommended to redirect the output to a log file for easier debugging.
 
 ---
 
-希望本指南能帮助您在Ryzen 7 4700U等X86处理器上成功使用carrotpilot项目！
+We hope this guide helps you successfully run the carrotpilot project on X86 processors, such as the Ryzen 7 4700U!
 
-## 附录：X86平台特有功能
+## Appendix: X86 Platform-Specific Features
 
-### 进程差异
+### Process Differences
 
-在X86平台上，以下进程默认不运行：
-- `sensord`: 传感器数据收集
-- `tombstoned`: 崩溃报告
-- `updated`: 系统更新
-- `qcomgpsd`: GPS数据处理
+On the X86 platform, the following processes do not run by default:
+- `sensord`: Sensor data collection
+- `tombstoned`: Crash reporting
+- `updated`: System updates
+- `qcomgpsd`: GPS data processing
 
-### UI差异
+### UI Differences
 
-- 支持鼠标和键盘输入
-- 窗口模式运行
-- 自动适应屏幕分辨率
+- Supports mouse and keyboard input
+- Runs in windowed mode
+- Automatically adapts to screen resolution
 
-### 硬件功能差异
+### Hardware Feature Differences
 
-- 没有内置的IMU、GPS等传感器
-- 使用USB摄像头替代专用摄像头
-- 没有内置的蜂窝网络支持
-- 使用软件模拟的IMEI和序列号
+- No built-in sensors (e.g., IMU, GPS)
+- Uses USB cameras instead of dedicated cameras
+- No built-in cellular network support
+- Uses software-simulated IMEI and serial numbers
