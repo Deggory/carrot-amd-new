@@ -11,243 +11,237 @@ carrotpilot is a fork of the openpilot advanced driver-assistance system, suppor
 - Darwin: macOS ARM64 architecture
 
 The project utilizes a Hardware Abstraction Layer (HAL) to manage the differences between various hardware platforms; the X86 platform is identified as a "PC" environment.
+### 1.1 Project Architecture
 
-### 1.1 项目架构
+carrotpilot employs a modular design; its main components include:
+- **Hardware Abstraction Layer (HAL)**: Unifies interfaces across different hardware platforms, allowing higher-level code to remain independent of underlying hardware details.
+- **Core Modules**: `modeld` (model inference), `ui` (user interface), `controls` (control module), `camerad` (camera processing), etc.
+- **Communication Mechanism**: Utilizes ZMQ (ZeroMQ) for inter-process communication (on the X86 platform).
+- **Build System**: Uses SCons for cross-platform building.
 
-carrotpilot采用模块化设计，主要组件包括：
-- **硬件抽象层(HAL)**: 统一不同硬件平台的接口，使上层代码无需关心底层硬件细节
-- **核心模块**: modeld(模型推理)、ui(用户界面)、controls(控制模块)、camerad(摄像头处理)等
-- **通信机制**: 使用ZMQ(ZeroMQ)进行进程间通信(在X86平台上)
-- **构建系统**: 使用SCons进行跨平台构建
+### 1.2 X86 Support Features
 
-### 1.2 X86支持特点
+The X86 platform features the following characteristics:
+- Automatic architecture detection; no manual configuration required.
+- Disablement of certain processes specific to comma devices.
+- Use of ZMQ to replace `msgq` for inter-process communication.
+- Support for USB cameras as the visual input source.
+- Support for OpenCL acceleration for AI model inference.
 
-X86平台有以下特点：
-- 自动识别架构，无需手动配置
-- 禁用部分针对comma设备的专用进程
-- 使用ZMQ替代msgq进行进程间通信
-- 支持USB摄像头作为视觉输入源
-- 支持OpenCL加速AI模型推理
+## 2. System Requirements
 
-## 2. 系统要求
+### 2.1 Hardware Requirements
+- **Processor**: Ryzen 7 4700U (8 cores, 16 threads) or another modern X86 processor (8 cores or more recommended; must support the AVX2 instruction set).
+- **Memory**: At least 8GB RAM (16GB or more recommended for AI model inference and multi-process handling).
+- **Storage**: At least 100GB of available space (SSD recommended for fast model loading and video data processing).
+- **Graphics Card**: An OpenCL-capable GPU.
+- The integrated Radeon Vega 7 (7 CUs, 1400MHz) found in the Ryzen 7 4700U meets the basic requirements.
+- Discrete graphics cards—such as the AMD Radeon RX series or NVIDIA GTX series—can provide superior performance.
+- **Camera**: A USB camera or other compatible camera device.
+- Resolution: At least 1080p (1920x1080) recommended, at 30fps or higher.
+- Field of View (FOV): Horizontal > 70°, Vertical > 50°.
+- Interface: USB 2.0 or USB 3.0.
+- **Network**: A stable network connection (for updates and data uploads).
 
-### 2.1 硬件要求
-- **处理器**: Ryzen 7 4700U (8核16线程) 或其他现代X86处理器（推荐8核以上，支持AVX2指令集）
-- **内存**: 至少8GB RAM (推荐16GB或以上，用于AI模型推理和多进程处理)
-- **存储**: 至少100GB可用空间 (推荐SSD，用于快速加载模型和处理视频数据)
-- **显卡**: 支持OpenCL的GPU
-  - Ryzen 7 4700U内置的Radeon Vega 7 (7个CU，1400MHz) 已满足基本要求
-  - 独立显卡如AMD Radeon RX系列或NVIDIA GTX系列可提供更好的性能
-- **摄像头**: USB摄像头或其他兼容的摄像头设备
-  - 分辨率: 推荐至少1080p (1920x1080)，30fps或以上
-  - 视野: 水平70°以上，垂直50°以上
-  - 接口: USB 2.0或USB 3.0
-- **网络**: 稳定的网络连接（用于更新和数据上传）
+### 2.2 Software Requirements
+- **Operating System**: Ubuntu 24.04 LTS (Recommended) or another compatible Linux distribution
+- Kernel version: 5.15 or higher
+- **Python**: Version 3.10 or higher
+- **OpenCL**: Supported OpenCL drivers
+- For AMD GPUs: ROCm drivers (Recommended version: 6.2 or higher)
+- For NVIDIA GPUs: CUDA Toolkit with OpenCL support
+- **Compiler**: Clang 14 or higher (The project uses Clang by default)
+- **Build Tool**: SCons 4.0 or higher
+- **Dependency Management**: uv (The Python package manager used by the project)
 
-### 2.2 软件要求
-- **操作系统**: Ubuntu 24.04 LTS (推荐) 或其他兼容的Linux发行版
-  - 内核版本: 至少5.15或以上
-- **Python**: 3.10或以上版本
-- **OpenCL**: 支持的OpenCL驱动
-  - 对于AMD显卡: ROCm驱动（推荐版本6.2或以上）
-  - 对于NVIDIA显卡: CUDA Toolkit和OpenCL支持
-- **编译器**: Clang 14或以上版本 (项目默认使用Clang)
-- **构建工具**: SCons 4.0或以上版本
-- **依赖管理**: uv (项目使用的Python包管理器)
+## 3. Installation Steps
+### 3.1 Clone Project Code
 
-## 3. 安装步骤
-
-### 3.1 克隆项目代码
-
-首先，克隆carrotpilot项目代码并下载大文件：
+First, clone the `carrotpilot` project code and download the large files:
 
 ```bash
-# 克隆项目仓库
+# Clone the project repository
 git clone https://github.com/carrotpilot-community/carrotpilot.git
-# 进入项目目录
+# Enter the project directory
 cd carrotpilot
-# 下载大文件（模型和资源）
+# Download large files (models and assets)
 git lfs pull
 ```
 
-### 3.2 安装系统依赖
+### 3.2 Install System Dependencies
 
-运行项目提供的脚本安装Ubuntu系统依赖：
+Run the script provided by the project to install Ubuntu system dependencies:
 
 ```bash
 sudo ./tools/install_ubuntu_dependencies.sh
 ```
 
-该脚本会自动安装以下依赖：
-- **基础开发工具**：clang, build-essential, git, git-lfs等
-- **构建工具**：capnproto, libcapnp-dev等
-- **多媒体处理库**：ffmpeg及其开发库
-- **图形和视觉库**：libglfw3-dev, libgles2-mesa-dev等
-- **通信库**：libzmq3-dev（用于进程间通信）
-- **文件系统库**：libxattr1-dev（用于xattr Python模块，实现文件扩展属性功能）
-- **OpenCL相关库**：opencl-headers, ocl-icd-opencl-dev等
+This script will automatically install the following dependencies:
+- **Basic Development Tools:** clang, build-essential, git, git-lfs, etc.
+- **Build Tools:** capnproto, libcapnp-dev, etc.
+- **Multimedia Processing Libraries:** ffmpeg and its development libraries
+- **Graphics and Vision Libraries:** libglfw3-dev, libgles2-mesa-dev, etc.
+- **Communication Libraries:** libzmq3-dev (for inter-process communication)
+- **Filesystem Libraries:** libxattr1-dev (for the `xattr` Python module, enabling extended file attribute functionality)
+- **OpenCL-related Libraries:** opencl-headers, ocl-icd-opencl-dev, etc.
 
-### 3.3 安装Python依赖
+### 3.3 Install Python Dependencies
 
-项目使用uv包管理器管理Python依赖并自动创建虚拟环境，所有依赖定义在`pyproject.toml`文件中。启动脚本会自动处理依赖更新：
+The project uses the `uv` package manager to manage Python dependencies and automatically create a virtual environment; all dependencies are defined in the `pyproject.toml` file. The launch script automatically handles dependency updates:
 
 ```bash
-# 启动时自动更新依赖（推荐方式）
+# Automatically update dependencies upon launch (Recommended method)
 ./launch_openpilot.sh
 ```
 
-或手动更新：
+Alternatively, update manually:
 
 ```bash
-# 使用uv sync更新依赖
+# Update dependencies using uv sync
 uv sync --frozen --all-extras
 ```
 
-**依赖管理说明**：
-- 启动脚本`launch_chffrplus.sh`会自动检查并安装uv包管理器
-- 使用`uv sync --frozen --all-extras`安装`pyproject.toml`中定义的所有Python依赖
-- 确保依赖版本与项目兼容，避免版本冲突
-- 如果`.env`文件不存在，启动脚本会自动创建并设置默认环境变量
-- 默认启用ZMQ、USE_WEBCAM等必要配置
-- 设置正确的`PYTHONPATH`确保模块能被正确导入
+**Dependency Management Notes**:
+- The launch script `launch_chffrplus.sh` automatically checks for and installs the `uv` package manager.
+- Use `uv sync --frozen --all-extras` to install all Python dependencies defined in `pyproject.toml`.
+- Ensure that dependency versions are compatible with the project to avoid version conflicts.
+- If the `.env` file does not exist, the launch script will automatically create it and set default environment variables.
+- Essential configurations—such as ZMQ and USE_WEBCAM—are enabled by default.
+- The correct `PYTHONPATH` is set to ensure that modules can be imported correctly.
 
-**注意**：项目已不再使用手动的`pip install`命令安装依赖，所有依赖都应通过`pyproject.toml`和`uv sync`管理。
+**Note**: This project no longer uses manual `pip install` commands to install dependencies; all dependencies should now be managed via `pyproject.toml` and `uv sync`. ### 3.4 Installing OpenCL Drivers
 
-### 3.4 安装OpenCL驱动
+#### For AMD Processors (e.g., Ryzen 7 4700U):
 
-#### 对于AMD处理器（如Ryzen 7 4700U）：
+Follow the installation steps for the ROCm software stack provided by AMD:
 
-采用AMD官方提供的ROCm软件栈安装步骤：
+**Step 1: System Update and Basic Preparation**
 
-**第一步：系统更新与基础准备**
-
-首先确保系统内核和软件包是最新的：
+First, ensure that your system kernel and software packages are up to date:
 
 ```bash
 sudo apt update && sudo apt upgrade -y
 sudo apt install wget gnupg2 shell-checker clinfo -y
 ```
 
-**第二步：安装 AMD GPU 核心驱动 (amdgpu)**
+**Step 2: Install the AMD GPU Core Driver (amdgpu)**
 
-Ubuntu 24.04 默认带有开源的 amdgpu 内核驱动，但我们需要确保安装了必要的固件：
+Ubuntu 24.04 comes with the open-source `amdgpu` kernel driver by default; however, we need to ensure that the necessary firmware is installed:
 
 ```bash
 sudo apt install libdrm-dev libudev-dev -y
 ```
 
-**第三步：安装 ROCm 软件栈 (核心步骤)**
+**Step 3: Install the ROCm Software Stack (Core Step)**
 
-AMD 官方现在提供针对 Ubuntu 24.04 (Noble Numbat) 的仓库：
+AMD now officially provides repositories specifically for Ubuntu 24.04 (Noble Numbat):
 
-1. 添加 AMD ROCm 仓库密钥：
+1. Add the AMD ROCm repository key:
 
 ```bash
 sudo mkdir --parents /etc/apt/keyrings
 wget -qO- https://repo.radeon.com/rocm/rocm.gpg.key | sudo gpg --dearmor -o /etc/apt/keyrings/rocm.gpg
 ```
 
-2. 添加 ROCm 软件源（这里以 ROCm 6.2 为例，这是目前的稳定版本）：
+2. Add the ROCm software source (using ROCm 6.2 as an example here, as it is the current stable version):
 
 ```bash
 echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/rocm.gpg] https://repo.radeon.com/rocm/apt/6.2 noble main" | sudo tee /etc/apt/sources.list.d/rocm.list
 ```
 
-3. 配置优先权 (防止与 Ubuntu 默认库冲突)：
+3. Configure priority (to prevent conflicts with default Ubuntu libraries):
 
 ```bash
 echo -e 'Package: *\nPin: release o=repo.radeon.com\nPin-Priority: 600' | sudo tee /etc/apt/preferences.d/rocm-pin-600
 ```
 
-4. 安装 OpenCL 运行时：
+4. Install the OpenCL runtime:
 
 ```bash
 sudo apt update
 sudo apt install rocm-opencl-runtime rocm-hip-runtime -y
 ```
 
-**第四步：配置用户权限**
+**Step 4: Configure User Permissions**
 
-为了让普通用户无需 sudo 就能访问显卡硬件进行计算，必须将自己加入 video 和 render 组：
+To enable standard users to access the graphics hardware for computation without needing `sudo`, you must add yourself to the `video` and `render` groups:
 
 ```bash
 sudo usermod -aG video $USER
 sudo usermod -aG render $USER
 ```
 
-**注意：执行完此步后，请务必重启电脑或注销重新登录，使权限生效。**
+**Note: After completing this step, you must restart your computer or log out and log back in for the permissions to take effect.**
 
-**第五步：设置环境变量**
+**Step 5: Set Environment Variables**
 
-为了让系统和 openpilot 找到 ROCm 的 OpenCL 库，需要设置环境变量：
+To ensure that the system and openpilot can locate ROCm's OpenCL libraries, you need to set the following environment variables:
 
 ```bash
-# 打开 ~/.bashrc
+# Open ~/.bashrc
 nano ~/.bashrc
 ```
 
-在文件末尾添加以下内容：
+Add the following lines to the end of the file:
 
 ```bash
 export PATH=$PATH:/opt/rocm/bin
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/opt/rocm/lib
-# 对于集成显卡(APU)，有时需要强制指定架构版本才能运行 OpenCL
+# For integrated graphics (APUs), it is sometimes necessary to explicitly specify the architecture version to run OpenCL.
 export HSA_OVERRIDE_GFX_VERSION=9.0.0
 ```
 
-保存退出并刷新：
+Save, exit, and refresh the configuration:
 
 ```bash
 source ~/.bashrc
 ```
 
-**第六步：验证 OpenCL 安装**
+**Step 6: Verify OpenCL Installation**
 
-运行以下命令检查 OpenCL 是否正确识别了你的 Radeon Graphics：
+Run the following command to check if OpenCL correctly detects your Radeon Graphics:
 
 ```bash
 clinfo
 ```
 
-**成功标志**：你应该能在输出中看到 `Platform Name: AMD Accelerated Parallel Processing`，以及 `Device Name: AMD Radeon Graphics`。
+**Success Indicator:** You should see `Platform Name: AMD Accelerated Parallel Processing` and `Device Name: AMD Radeon Graphics` in the output.
 
-如果 `Number of platforms` 为 0，说明驱动没加载成功。
+If `Number of platforms` is 0, it indicates that the driver failed to load correctly. #### For NVIDIA Graphics Cards:
 
-#### 对于NVIDIA显卡：
+**Step 1: System Updates and Basic Preparation**
 
-**第一步：系统更新与基础准备**
-
-首先确保系统内核和软件包是最新的：
+First, ensure that your system kernel and software packages are up to date:
 
 ```bash
 sudo apt update && sudo apt upgrade -y
 sudo apt install wget gnupg2 clinfo -y
 ```
 
-**第二步：安装NVIDIA驱动**
+**Step 2: Install NVIDIA Drivers**
 
-使用Ubuntu的图形驱动PPA安装最新的NVIDIA驱动：
+Use Ubuntu's graphics drivers PPA to install the latest NVIDIA drivers:
 
 ```bash
-# 添加NVIDIA驱动PPA
+# Add the NVIDIA graphics drivers PPA
 sudo add-apt-repository ppa:graphics-drivers/ppa -y
 sudo apt update
 
-# 查看可用的NVIDIA驱动版本
+# View available NVIDIA driver versions
 sudo ubuntu-drivers devices
 
-# 安装推荐的NVIDIA驱动（或指定版本）
+# Install the recommended NVIDIA driver (or a specific version)
 sudo ubuntu-drivers install
-# 或者安装特定版本，例如：
+# Alternatively, install a specific version—for example:
 # sudo apt install nvidia-driver-550 -y
 ```
 
-**第三步：安装CUDA Toolkit和OpenCL**
+**Step 3: Install the CUDA Toolkit and OpenCL**
 
-NVIDIA的CUDA Toolkit包含了OpenCL支持：
+NVIDIA's CUDA Toolkit includes OpenCL support:
 
 ```bash
-# 下载并安装CUDA Toolkit（以12.5版本为例）
+# Download and install the CUDA Toolkit (using version 12.5 as an example)
 wget https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb
 sudo dpkg -i cuda-keyring_1.1-1_all.deb
 sudo apt update
@@ -255,651 +249,643 @@ sudo apt update
 sudo apt install cuda-toolkit-12-5 -y
 ```
 
-**第四步：安装NVIDIA OpenCL ICD**
+**Step 4: Install the NVIDIA OpenCL ICD**
 
 ```bash
 sudo apt install nvidia-opencl-icd nvidia-opencl-dev -y
 ```
 
-**第五步：设置环境变量**
+**Step 5: Set Environment Variables**
 
-为了让系统和openpilot找到CUDA和OpenCL库，需要设置环境变量：
+To ensure that the system and openpilot can locate the CUDA and OpenCL libraries, you need to set the appropriate environment variables:
 
 ```bash
-# 打开~/.bashrc
+# Open ~/.bashrc
 nano ~/.bashrc
 ```
 
-在文件末尾添加以下内容：
+Add the following lines to the end of the file:
 
 ```bash
 export PATH=$PATH:/usr/local/cuda/bin
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/local/cuda/lib64
 ```
 
-保存退出并刷新：
+Save, exit, and refresh the configuration:
 
 ```bash
 source ~/.bashrc
 ```
 
-**第六步：验证NVIDIA驱动和OpenCL安装**
+**Step 6: Verify the NVIDIA Driver and OpenCL Installation**
 
 ```bash
-# 检查NVIDIA驱动状态
+# Check NVIDIA driver status
 nvidia-smi
 
-# 检查OpenCL安装
+# Check OpenCL installation
 clinfo
 ```
 
-**成功标志**：
-- `nvidia-smi`命令应显示NVIDIA显卡信息和驱动版本
-- `clinfo`命令应显示`Platform Name: NVIDIA CUDA`和对应的NVIDIA显卡设备
+**Success Indicators**:
+- The `nvidia-smi` command should display NVIDIA graphics card information and the driver version.
+- The `clinfo` command should display `Platform Name: NVIDIA CUDA` and the corresponding NVIDIA graphics card device.
 
-### 3.5 构建项目
+### 3.5 Building the Project
 
-使用SCons构建项目。项目编译时会自动检测架构并使用默认配置：
+Use SCons to build the project. During project compilation, the architecture is automatically detected, and default configurations are applied:
 
 ```bash
-# 构建项目（使用所有CPU核心加速）
+# Build the project (accelerated using all CPU cores)
 scons -j$(nproc)
 ```
 
-#### 自定义模型编译参数
+#### Customizing Model Compilation Parameters
 
-对于AMD Ryzen 7 4700U等集成显卡，建议设置以下环境变量：
+For integrated graphics cards—such as the AMD Ryzen 7 4700U—it is recommended to set the following environment variables:
 
 ```bash
-# 设置模型编译参数（针对AMD Renoir架构）
+# Set model compilation parameters (specifically for the AMD Renoir architecture)
 export TG_COMPILE_FLAGS="DEV=CL IMAGE=0 HSA_OVERRIDE_GFX_VERSION=9.0.0"
 export TG_COMPILE_FLAGS_BIG="DEV=CL IMAGE=0 HSA_OVERRIDE_GFX_VERSION=9.0.0"
 
-# 构建项目
+# Build the project
 scons -j$(nproc)
 ```
 
-**常用编译参数说明：**
+**Explanation of Common Compilation Parameters:**
 
-| 参数 | 说明 | 示例值 |
-|------|------|--------|
-| DEV | 指定设备类型 | CL, CUDA, AMD, CPU |
-| IMAGE | 图像处理模式 | 0, 1, 2 |
-| HSA_OVERRIDE_GFX_VERSION | AMD GPU架构覆盖 | 9.0.0（适用于Vega架构） |
-| NOLOCALS | 是否使用局部变量优化 | 0, 1 |
-| FLOAT16 | 是否使用半精度浮点数 | 0, 1 |
-| JIT_BATCH_SIZE | JIT批处理大小 | 0, 1, 2 |
+| Parameter                 | Description                               | Example Values ​​         |
+|---------------------------|-------------------------------------------|-------------------------|
+| DEV                       | Specifies the device type                   | CL, CUDA, AMD, CPU      |
+| IMAGE                     | Image processing mode                     | 0, 1, 2                 |
+| HSA_OVERRIDE_GFX_VERSION  | AMD GPU architecture override             | 9.0.0 (for Vega architecture) |
+| NOLOCALS                  | Whether to use local variable optimization  | 0, 1                    |
+| FLOAT16                   | Whether to use half-precision floating-point numbers | 0, 1                    |
+| JIT_BATCH_SIZE            | JIT batch size                            | 0, 1, 2                 |
 
-**注意：**
-1. 项目会自动检测架构（X86_64）并构建相应版本
-2. 构建过程可能需要几分钟到几十分钟，具体取决于硬件性能
-3. 模型编译参数会影响模型的编译过程，而非项目构建过程
-4. 不同设备可能需要不同的编译参数，建议根据实际情况调整
+**Note:**
+1. The project automatically detects the architecture (X86_64) and builds the corresponding version.
+2. The build process may take anywhere from a few minutes to several tens of minutes, depending on hardware performance.
+3. Model compilation parameters affect the model compilation process, not the project build process itself.
+4. Different devices may require different compilation parameters; it is recommended to adjust them according to your specific hardware configuration.
 
-**通过.env文件配置编译参数：**
+**Configuring Compilation Parameters via a `.env` File:**
 
-推荐在`.env`文件中设置编译参数，这样每次启动时都会自动应用：
+It is recommended to set compilation parameters within a `.env` file so that they are automatically applied every time the project is launched:
 
 ```bash
 export DEV=CL
 export IMAGE=0
 export TG_COMPILE_FLAGS="DEV=CL IMAGE=0 HSA_OVERRIDE_GFX_VERSION=9.0.0"
-export TG_COMPILE_FLAGS_BIG="DEV=CL IMAGE=0 HSA_OVERRIDE_GFX_VERSION=9.0.0"
+export
+``` TG_COMPILE_FLAGS_BIG="DEV=CL IMAGE=0 HSA_OVERRIDE_GFX_VERSION=9.0.0"
 ```
 
-### 3.6 验证安装
+### 3.6 Verifying the Installation
 
-构建完成后，验证项目是否能正常运行：
+Once the build is complete, verify that the project runs correctly:
 
 ```bash
-# 检查是否存在关键二进制文件
+# Check for the presence of key binaries
 ls -la system/loggerd/loggerd system/camerad/camerad
 
-# 检查Python模块是否可用
+# Check if Python modules are available
 python -c "import cereal.messaging; print('Cereal messaging module loaded successfully')"
 ```
 
-如果以上命令没有报错，说明安装成功！
+If the commands above execute without errors, the installation was successful!
 
-## 4. 配置和运行
+## 4. Configuration and Execution
 
-### 4.1 环境配置
+### 4.1 Environment Configuration
 
-启动脚本`launch_chffrplus.sh`会自动管理环境配置：
-- 如果`.env`文件不存在，自动创建并设置默认环境变量
-- 如果`.env`文件已存在，自动加载现有配置
-- 默认启用ZMQ、USE_WEBCAM等必要配置
-- 自动创建必要的目录结构
+The startup script `launch_chffrplus.sh` automatically manages the environment configuration:
+- If the `.env` file does not exist, it is automatically created, and default environment variables are set.
+- If the `.env` file already exists, the existing configuration is automatically loaded.
+- Essential settings—such as ZMQ and USE_WEBCAM—are enabled by default.
+- The necessary directory structure is created automatically.
 
-**推荐的.env配置示例：**
-
+**Recommended `.env` Configuration Example:**
 ```bash
-# 在PC上使用ZMQ替代msgq（X86平台必需）
+# Use ZMQ to replace msgq on PC (Required for x86 platforms)
 export ZMQ=1
 
-# 设置Python路径
+# Set Python path
 export PYTHONPATH=$(pwd)
 
-# 启用USB摄像头支持
+# Enable USB webcam support
 export USE_WEBCAM=1
 
-# 摄像头设备配置
-export ROAD_CAM=0              # 道路摄像头（/dev/video0）
-export DRIVER_CAM=""           # 禁用驾驶员摄像头
-export WIDE_CAM=""             # 禁用广角摄像头
+# Camera device configuration
+export ROAD_CAM=0              # Road-facing camera (/dev/video0)
+export DRIVER_CAM=""           # Disable driver-facing camera
+export WIDE_CAM=""             # Disable wide-angle camera
 
-# OpenCL配置（使用CL设备进行模型推理）
+# OpenCL configuration (Use CL device for model inference)
 export DEV=CL
 export IMAGE=0
 
-# 模型编译参数（针对AMD Renoir架构）
+# Model compilation flags (Targeting AMD Renoir architecture)
 export TG_COMPILE_FLAGS="DEV=CL IMAGE=0 HSA_OVERRIDE_GFX_VERSION=9.0.0"
 export TG_COMPILE_FLAGS_BIG="DEV=CL IMAGE=0 HSA_OVERRIDE_GFX_VERSION=9.0.0"
 
-# 日志配置
-export LOG_READABLE=1          # 人类可读的日志格式
+# Logging configuration
+export LOG_READABLE=1          # Human-readable log format
 
-# 数据存储目录
+# Data storage directories
 export PARAMS_ROOT=$(pwd)/data/params
 export LOG_ROOT=$(pwd)/data/realdata
 export SWAGLOG_ROOT=$(pwd)/data/log
 ```
 
-**使用nana-guide中的配置脚本：**
+**Using configuration scripts from `nana-guide`:**
 
-对于AMD Ryzen 7 4700U，可以使用预配置的脚本：
+For the AMD Ryzen 7 4700U, you can use the pre-configured script:
 
 ```bash
-# 运行配置脚本
+# Run the configuration script
 bash nana-guide/setup_amd_r7_4700u_device_env.sh
 
-# 应用配置
+# Apply the configuration
 source .env
 ```
-# carrotpilot会自动检测并使用可用的OpenCL设备，优先选择GPU设备
-# 如果GPU不可用，会尝试使用CPU设备进行AI模型推理
+# carrotpilot will automatically detect and utilize available OpenCL devices, prioritizing GPU devices.
+# If a GPU is unavailable, it will attempt to use the CPU for AI model inference.
 
-# 查看可用OpenCL设备（调试用）
+# View available OpenCL devices (For debugging purposes)
 # export OPENCL_SHOW_DEVICES=1
 
-# 手动指定OpenCL设备（可选，默认自动选择）
+# Manually specify an OpenCL device (Optional; defaults to automatic selection)
 # export OPENCL_DEVICE=0
 
-# 禁用OpenCL（强制使用CPU）
+# Disable OpenCL (Force CPU usage)
 # export DISABLE_OPENCL=1
 
-# Tinygrad设备配置（用户需根据GPU类型手动配置）
-# 对于NVIDIA GPU，可以设置为CUDA
+# Tinygrad device configuration (Users must configure this manually based on their GPU type)
+# For NVIDIA GPUs, this can be set to CUDA
 # export DEV=CUDA
 
-# 设置UI缩放比例（可选，根据屏幕分辨率调整）
+# Set UI scaling factor (Optional; adjust based on screen resolution)
 # export SCALE=2
 
-# 禁用电源节省模式（可选，提高性能）
+# Disable power-saving mode (Optional; improves performance)
 # export POWER_SAVE=0
 
-# 设置CPU线程数（可选，根据硬件调整）
+# Set number of CPU threads (Optional; adjust based on hardware)
 # export OMP_NUM_THREADS=8
 ```
 
-编辑完成后，应用环境变量：
+Once editing is complete, apply the environment variables:
 
 ```bash
 source .env
 ```
 
-### 4.2 启动carrotpilot
+### 4.2 Launching carrotpilot
 
-**方法一：使用主启动脚本（推荐）**
+**Method 1: Using the main launch script (Recommended)**
 
 ```bash
-# 启动主程序
+# Launch the main program
 ./launch_openpilot.sh
 ```
 
-**方法二：使用nana-guide中的启动脚本**
+**Method 2: Using the launch script from `nana-guide`**
 
 ```bash
-# 使用简化的启动脚本
+# Use the simplified launch script
 bash nana-guide/start_carrotpilot.sh
 ```
 
-启动脚本会自动完成以下工作：
-- 检查并安装uv包管理器
-- 更新Python依赖
-- 创建必要的目录结构
-- 设置默认语言配置
-- 启动manager进程，进而启动其他必要进程
+The launch script automatically performs the following tasks:
+- Checks for and installs the `uv` package manager
+- Updates Python dependencies
+- Creates the necessary directory structure
+- Sets the default language configuration
+- Launches the `manager` process, which in turn launches other necessary processes
 
-**启动的核心进程：**
-- **modeld**: AI模型推理进程
-- **ui**: 用户界面进程
-- **webcamerad**: USB摄像头处理进程
-- **loggerd**: 日志记录进程
-- **pandad**: PANDA设备通信进程
-- **controls**: 控制模块进程
+**Core processes launched:**
+- **modeld**: AI model inference process
+- **ui**: User interface process
+- **webcamerad**: USB camera processing process
+- **loggerd**: Logging process
+- **pandad**: PANDA device communication process
+- **controls**: Control module process
 
-### 4.3 运行模式
+### 4.3 Operating Modes
 
-carrotpilot支持几种运行模式：
+carrotpilot supports several operating modes:
 
-#### 正常模式（默认）
+#### Normal Mode (Default)
 ```bash
 ./launch_openpilot.sh
 ```
 
-#### 模拟模式（无车辆连接）
+#### Simulation Mode (No vehicle connection)
 ```bash
 export NOTCAR=1
 ./launch_openpilot.sh
 ```
 
-#### 轻量级模式（禁用部分功能以提高性能）
+#### Lite Mode (Disables certain features to improve performance)
 ```bash
 export LITE=1
 ./launch_openpilot.sh
 ```
 
-### 4.4 停止carrotpilot
+### 4.4 Stopping carrotpilot
 
-要停止carrotpilot，可以使用以下方法：
+To stop carrotpilot, you can use the following methods:
 
 ```bash
-# 方法1：使用Ctrl+C（在启动carrotpilot的终端中）
-# 方法2：杀死所有相关进程
+# Method 1: Use Ctrl+C (in the terminal where carrotpilot was launched)
+# Method 2: Kill all related processes
 sudo pkill -f "python.*openpilot" && sudo pkill -f "modeld" && sudo pkill -f "loggerd"
 ```
 
-### 4.5 启动日志说明
+### 4.5 Startup Log Explanation
 
-启动时会显示以下关键信息：
+The following key information is displayed during startup:
 
 ```bash
-# 自动检测PC环境
+# Automatically detecting PC environment
 Detected PC environment, applying PC-specific configuration...
 
-# 更新依赖
+# Updating dependencies
 updating dependencies with uv sync...
 
-# 编译模型（首次启动或模型更新时）
+# Compiling models (during first startup or model updates)
 Compiling driving_vision with flags: DEV=CL IMAGE=0 HSA_OVERRIDE_GFX_VERSION=9.0.0
 
-# 启动的进程列表
+# List of startup processes
 encoderd logmessaged webcamerad logcatd proclogd modeld ui locationd ...
 ```
 
-**成功启动标志：**
-- 显示"models loaded"表示模型加载成功
-- 显示"connected main cam"表示摄像头连接成功
-- 显示所有核心进程名称表示系统正常运行
+**Successful Startup Indicators:**
+- The message "models loaded" indicates that the models have loaded successfully.
+- The message "connected main cam" indicates that the camera has connected successfully.
+- The display of all core process names indicates that the system is operating normally.
 
-### 4.6 系统目录配置
+**4.6 System Directory Configuration**
 
-在PC环境下，carrotpilot的目录结构与设备环境有所不同。系统采用了灵活的目录配置机制，允许通过环境变量进行自定义。
+In a PC environment, the directory structure of carrotpilot differs from that of the device environment. The system employs a flexible directory configuration mechanism, allowing for customization via environment variables. #### 4.6.1 Directory Configuration Priority
 
-#### 4.6.1 目录配置优先级
+Carrotpilot uses the following priority order to determine directory locations (from highest to lowest):
+1. **Environment variables defined in the `.env` file**
+2. **Default values ​​set within the startup script**
+3. **Default paths defined in the source code**
 
-carrotpilot使用以下优先级来确定目录位置（从高到低）：
-1. **.env文件中定义的环境变量**
-2. **启动脚本中设置的默认值**
-3. **代码中定义的默认路径**
+#### 4.6.2 Key Directory Descriptions
 
-#### 4.6.2 关键目录说明
+| Directory Type          | Environment Variable | Default Path (PC Environment) | Description                               |
+|-------------------------|----------------------|-------------------------------|-------------------------------------------|
+| Logs and Video Storage  | `LOG_ROOT`           | `$PWD/data/realdata`          | Stores driving logs and dashcam videos    |
+| System Logs             | `SWAGLOG_ROOT`       | `$PWD/data/log`               | Stores system runtime logs                |
+| Parameters Directory    | `PARAMS_ROOT`        | `$PWD/data/params`            | Stores system parameters and configurations |
+| Persistent Storage      | -                    | `$HOME/.comma/persist`        | Stores persistent data                    |
+| Download Cache          | `COMMA_CACHE`        | `/tmp/comma_download_cache`   | Stores downloaded models and resources    |
 
-| 目录类型 | 环境变量 | 默认路径（PC环境） | 说明 |
-|---------|---------|------------------|------|
-| 日志和视频存储 | LOG_ROOT | `$PWD/data/realdata` | 存储行车日志和dashcam视频 |
-| 系统日志 | SWAGLOG_ROOT | `$PWD/data/log` | 存储系统运行日志 |
-| 参数目录 | PARAMS_ROOT | `$PWD/data/params` | 存储系统参数和配置 |
-| 持久化存储 | - | `$HOME/.comma/persist` | 存储持久化数据 |
-| 下载缓存 | COMMA_CACHE | `/tmp/comma_download_cache` | 存储下载的模型和资源 |
+#### 4.6.3 Recommended Directory Structure
 
-#### 4.6.3 推荐的目录结构
-
-在PC环境下，推荐将所有数据目录放在项目根目录下的`data`文件夹中：
+In a PC environment, it is recommended to place all data directories within the `data` folder located at the project root:
 
 ```bash
 carrotpilot/
 ├── data/
-│   ├── params/          # 参数目录
-│   │   └── d/           # 参数子目录
-│   ├── realdata/        # 日志和视频存储
-│   └── log/             # 系统日志
+│   ├── params/          # Parameters directory
+│   │   └── d/           # Parameter subdirectory
+│   ├── realdata/        # Logs and video storage
+│   └── log/             # System logs
 └── ...
 ```
 
-#### 4.6.4 通过.env文件配置目录
+#### 4.6.4 Configuring Directories via the .env File
 
-在`.env`文件中设置目录路径：
+Set directory paths within the `.env` file:
 
 ```bash
-# 数据存储目录
+# Data storage directories
 export PARAMS_ROOT="${PWD}/data/params"
 export LOG_ROOT="${PWD}/data/realdata"
 export SWAGLOG_ROOT="${PWD}/data/log"
 ```
+#### 4.6.5 Automatic Directory Creation
 
-#### 4.6.5 目录自动创建
-
-`launch_chffrplus.sh`脚本会自动创建必要的目录结构：
+The `launch_chffrplus.sh` script automatically creates the necessary directory structure:
 
 ```bash
-# 自动创建参数目录和临时目录
+# Automatically create the parameters directory and temporary directory
 mkdir -p $PARAMS_ROOT/d /tmp/openpilot
 ```
 
-## 5. 硬件适配
+## 5. Hardware Adaptation
 
-### 5.1 摄像头配置
+### 5.1 Camera Configuration
 
-carrotpilot在X86平台上支持多种摄像头类型，包括：
-- 普通USB摄像头
-- 网络摄像头（通过RTSP流）
-- 专业驾驶辅助摄像头
-- 内置笔记本摄像头
+Carrotpilot supports various camera types on the x86 platform, including:
+- Standard USB cameras
+- Network cameras (via RTSP streams)
+- Professional driver-assistance cameras
+- Built-in laptop cameras
 
-#### 5.1.1 摄像头要求
+#### 5.1.1 Camera Requirements
 
-为了获得最佳性能，建议使用满足以下要求的摄像头：
-- **分辨率**: 至少1080p (1920x1080)，推荐1440p或4K
-- **帧率**: 30fps或以上
-- **视野**: 水平70°以上，垂直50°以上
-- **接口**: USB 2.0或USB 3.0（推荐USB 3.0以获得更高带宽）
-- **延迟**: 尽可能低（< 100ms）
+To achieve optimal performance, it is recommended to use a camera that meets the following requirements:
+- **Resolution**: At least 1080p (1920x1080); 1440p or 4K is recommended.
+- **Frame Rate**: 30fps or higher.
+- **Field of View (FOV)**: Horizontal > 70°, Vertical > 50°.
+- **Interface**: USB 2.0 or USB 3.0 (USB 3.0 is recommended for higher bandwidth).
+- **Latency**: As low as possible (< 100ms).
 
-#### 5.1.2 查看可用摄像头
+#### 5.1.2 Viewing Available Cameras
 
-使用以下命令查看系统中的摄像头设备：
+Use the following commands to view the camera devices available on your system:
 
 ```bash
-# 查看摄像头设备文件
+# View camera device files
 echo /dev/video*
 
-# 安装并使用v4l2-ctl工具查看详细信息
+# Install and use the v4l2-ctl tool to view detailed information
 sudo apt-get install -y v4l-utils
 v4l2-ctl --list-devices
 
-# 查看特定摄像头的详细参数
+# View detailed parameters for a specific camera
 v4l2-ctl -d /dev/video0 --list-formats-ext
 ```
 
-#### 5.1.3 配置摄像头
+#### 5.1.3 Configuring Cameras
 
-在PC上，carrotpilot默认使用`webcamerad`进程处理USB摄像头输入：
+On a PC, Carrotpilot uses the `webcamerad` process by default to handle USB camera input:
 
 ```bash
-# 设置使用USB摄像头
+# Enable the use of USB cameras
 export USE_WEBCAM=1
 
-# 道路摄像头设备ID（必需，默认0对应/dev/video0）
+# Road camera device ID (Required; default is 0, corresponding to /dev/video0)
 export ROAD_CAM=0
 
-# 可选：指定驾驶员摄像头设备ID（默认2对应/dev/video2）
+# Optional: Specify the driver camera device ID (Default is 2, corresponding to /dev/video2)
 # export DRIVER_CAM=2
 
-# 可选：指定广角摄像头设备ID
+# # Optional: Specify the device ID for the wide-angle camera
 # export WIDE_CAM=4
 
-# 摄像头分辨率和帧率由设备自动决定，无需手动设置
+# Camera resolution and frame rate are automatically determined by the device; manual configuration is not required.
 ```
 
-#### 5.1.4 测试摄像头
+#### 5.1.4 Testing the Camera
 
-使用以下命令测试摄像头是否工作正常：
+Use the following commands to verify that the camera is functioning correctly:
 
 ```bash
-# 使用ffplay预览摄像头
+# Use ffplay to preview the camera feed
 ffplay /dev/video0
 
-# 使用OpenCV测试摄像头
+# Use OpenCV to test the camera
 python -c "
 import cv2
 cap = cv2.VideoCapture(0)
 if not cap.isOpened():
-    print('无法打开摄像头')
+print('Unable to open camera')
 else:
-    print('摄像头打开成功')
-    ret, frame = cap.read()
-    if ret:
-        print(f'摄像头分辨率: {frame.shape[1]}x{frame.shape[0]}')
-    cap.release()
+print('Camera opened successfully')
+ret, frame = cap.read()
+if ret:
+print(f'Camera resolution: {frame.shape[1]}x{frame.shape[0]}')
+cap.release()
 "
 ```
 
-### 5.1.5 相机参数设置
+### 5.1.5 Camera Parameter Configuration
 
-对于自动驾驶应用，合适的相机参数设置对系统性能至关重要。USB摄像头通常需要调节参数以确保在不同光照条件下都能获得清晰的图像。
+For autonomous driving applications, appropriate camera parameter settings are critical to system performance. USB cameras typically require parameter adjustments to ensure that clear images are captured under varying lighting conditions. #### 5.1.5.1 Installing the v4l2-ctl Tool
 
-#### 5.1.5.1 安装v4l2-ctl工具
-
-首先安装v4l-utils工具包，它包含了v4l2-ctl工具：
+First, install the `v4l-utils` package, which contains the `v4l2-ctl` tool:
 
 ```bash
 sudo apt-get install -y v4l-utils
 ```
 
-#### 5.1.5.2 查看相机支持的参数
+#### 5.1.5.2 Viewing Supported Camera Parameters
 
-使用以下命令查看摄像头支持的所有可调节参数：
+Use the following commands to view all adjustable parameters supported by the camera:
 
 ```bash
-# 查看摄像头设备
+# List camera devices
 v4l2-ctl --list-devices
 
-# 查看特定摄像头的详细参数
+# View detailed parameters for a specific camera
 v4l2-ctl -d /dev/video0 --list-ctrls
 
-# 查看摄像头支持的格式和分辨率
+# View supported formats and resolutions
 v4l2-ctl -d /dev/video0 --list-formats-ext
 ```
 
-#### 5.1.5.3 常用相机参数调节
+#### 5.1.5.3 Adjusting Common Camera Parameters
 
-##### 曝光控制
-曝光控制是自动驾驶应用中最重要的参数之一：
+##### Exposure Control
+Exposure control is one of the most critical parameters in autonomous driving applications:
 
 ```bash
-# 设置自动曝光模式（推荐）
+# Set to Auto Exposure mode (Recommended)
 v4l2-ctl -d /dev/video0 --set-ctrl=exposure_auto=1
 
-# 手动曝光模式（高级用户）
+# Manual Exposure mode (For advanced users)
 v4l2-ctl -d /dev/video0 --set-ctrl=exposure_auto=3
 v4l2-ctl -d /dev/video0 --set-ctrl=exposure_absolute=100
 
-# 查看当前曝光设置
+# View current exposure settings
 v4l2-ctl -d /dev/video0 --get-ctrl=exposure_auto,exposure_absolute
 ```
 
-##### 白平衡调节
-白平衡确保颜色准确性：
+##### White Balance Adjustment
+White balance ensures color accuracy:
 
 ```bash
-# 自动白平衡（推荐）
+# Auto White Balance (Recommended)
 v4l2-ctl -d /dev/video0 --set-ctrl=white_balance_temperature_auto=1
 
-# 手动白平衡（特定光照条件）
+# Manual White Balance (For specific lighting conditions)
 v4l2-ctl -d /dev/video0 --set-ctrl=white_balance_temperature_auto=0
 v4l2-ctl -d /dev/video0 --set-ctrl=white_balance_temperature=4000
 
-# 查看当前白平衡设置
+# View current white balance settings
 v4l2-ctl -d /dev/video0 --get-ctrl=white_balance_temperature_auto,white_balance_temperature
 ```
 
-##### 亮度和对比度
-优化图像质量：
+##### Brightness and Contrast
+Optimizing Image Quality:
 
 ```bash
-# 调节亮度（范围通常为0-255）
+# Adjust brightness (range typically 0-255)
 v4l2-ctl -d /dev/video0 --set-ctrl=brightness=128
 
-# 调节对比度（范围通常为0-255）
+# Adjust contrast (range typically 0-255)
 v4l2-ctl -d /dev/video0 --set-ctrl=contrast=128
 
-# 调节饱和度
+# Adjust saturation
 v4l2-ctl -d /dev/video0 --set-ctrl=saturation=64
 
-# 调节锐度
+# Adjust sharpness
 v4l2-ctl -d /dev/video0 --set-ctrl=sharpness=25
 ```
 
-##### 分辨率和帧率设置
-设置合适的图像尺寸和帧率：
+##### Resolution and Frame Rate Settings
+Setting Appropriate Image Dimensions and Frame Rates:
 
 ```bash
-# 设置分辨率（推荐1080p）
+# Set resolution (1080p recommended)
 v4l2-ctl -d /dev/video0 --set-fmt-video=width=1920,height=1080,pixelformat=YUYV
 
-# 设置帧率（推荐30fps）
+# Set frame rate (30fps recommended)
 v4l2-ctl -d /dev/video0 --set-ctrl=framerate=30/1
 
-# 查看当前格式设置
+# View current format settings
 v4l2-ctl -d /dev/video0 --get-fmt-video
 ```
 
-#### 5.1.5.4 针对自动驾驶的推荐参数
+#### 5.1.5.4 Recommended Parameters for Autonomous Driving
 
-基于自动驾驶应用的特殊需求，推荐以下参数配置：
+Based on the specific requirements of autonomous driving applications, the following parameter configurations are recommended:
 
-##### 白天驾驶配置
+##### Daytime Driving Configuration
 ```bash
-# 白天驾驶参数设置
-v4l2-ctl -d /dev/video0 --set-ctrl=exposure_auto=1        # 自动曝光
-v4l2-ctl -d /dev/video0 --set-ctrl=white_balance_temperature_auto=1  # 自动白平衡
-v4l2-ctl -d /dev/video0 --set-ctrl=brightness=120         # 中等亮度
-v4l2-ctl -d /dev/video0 --set-ctrl=contrast=150           # 较高对比度
-v4l2-ctl -d /dev/video0 --set-ctrl=saturation=70          # 中等饱和度
-v4l2-ctl -d /dev/video0 --set-ctrl=sharpness=30           # 中等锐度
+# Daytime driving parameter settings
+v4l2-ctl -d /dev/video0 --set-ctrl=exposure_auto=1        # Auto Exposure
+v4l2-ctl -d /dev/video0 --set-ctrl=white_balance_temperature_auto=1  # Auto White Balance
+v4l2-ctl -d /dev/video0 --set-ctrl=brightness=120         # Moderate brightness
+v4l2-ctl -d /dev/video0 --set-ctrl=contrast=150           # Higher contrast
+v4l2-ctl -d /dev/video0 --set-ctrl=saturation=70          # Medium saturation
+v4l2-ctl -d /dev/video0 --set-ctrl=sharpness=30           # Medium sharpness
+```
+##### Night Driving Configuration
+```bash
+# Night driving parameter settings
+v4l2-ctl -d /dev/video0 --set-ctrl=exposure_auto=1        # Auto Exposure
+v4l2-ctl -d /dev/video0 --set-ctrl=white_balance_temperature_auto=1  # Auto White Balance
+v4l2-ctl -d /dev/video0 --set-ctrl=brightness=150         # Higher Brightness
+v4l2-ctl -d /dev/video0 --set-ctrl=contrast=120           # Medium Contrast
+v4l2-ctl -d /dev/video0 --set-ctrl=saturation=50          # Lower Saturation
+v4l2-ctl -d /dev/video0 --set-ctrl=sharpness=20           # Lower Sharpness
 ```
 
-##### 夜间驾驶配置
-```bash
-# 夜间驾驶参数设置
-v4l2-ctl -d /dev/video0 --set-ctrl=exposure_auto=1        # 自动曝光
-v4l2-ctl -d /dev/video0 --set-ctrl=white_balance_temperature_auto=1  # 自动白平衡
-v4l2-ctl -d /dev/video0 --set-ctrl=brightness=150         # 较高亮度
-v4l2-ctl -d /dev/video0 --set-ctrl=contrast=120           # 中等对比度
-v4l2-ctl -d /dev/video0 --set-ctrl=saturation=50          # 较低饱和度
-v4l2-ctl -d /dev/video0 --set-ctrl=sharpness=20           # 较低锐度
-```
+#### 5.1.5.5 Automatically Setting Parameters in the carrotpilot Startup Script
 
-#### 5.1.5.5 在carrotpilot启动脚本中自动设置参数
-
-您可以在`launch_chffrplus.sh`中添加相机参数自动设置：
+You can add automatic camera parameter settings to `launch_chffrplus.sh`:
 
 ```bash
-# 在USE_WEBCAM=1之后添加相机参数调节
+# Add camera parameter adjustments after USE_WEBCAM=1
 if [ ! -f /AGNOS ]; then
-  export USE_WEBCAM=1
+export USE_WEBCAM=1
 
-  # 等待摄像头设备就绪
-  sleep 2
+# Wait for the camera device to be ready
+sleep 2
 
-  # 相机参数调节（错误处理避免启动失败）
-  v4l2-ctl -d /dev/video0 --set-ctrl=exposure_auto=1 2>/dev/null || echo "曝光设置失败，使用默认值"
-  v4l2-ctl -d /dev/video0 --set-ctrl=white_balance_temperature_auto=1 2>/dev/null || echo "白平衡设置失败，使用默认值"
-  v4l2-ctl -d /dev/video0 --set-ctrl=brightness=128 2>/dev/null || echo "亮度设置失败，使用默认值"
-  v4l2-ctl -d /dev/video0 --set-ctrl=contrast=128 2>/dev/null || echo "对比度设置失败，使用默认值"
+# Camera parameter adjustments (with error handling to prevent startup failure)
+v4l2-ctl -d /dev/video0 --set-ctrl=exposure_auto=1 2>/dev/null || echo "Exposure setting failed; using default value."
+v4l2-ctl -d /dev/video0 --set-ctrl=white_balance_temperature_auto=1 2>/dev/null || echo "White balance setting failed; using default value."
+v4l2-ctl -d /dev/video0 --set-ctrl=brightness=128 2>/dev/null || echo "Brightness setting failed; using default value."
+v4l2-ctl -d /dev/video0 --set-ctrl=contrast=128 2>/dev/null || echo "Contrast setting failed; using default value."
 
-  # 设置分辨率（如果摄像头支持）
-  v4l2-ctl -d /dev/video0 --set-fmt-video=width=1920,height=1080,pixelformat=YUYV 2>/dev/null || echo "分辨率设置失败，使用默认值"
+# # Set resolution (if supported by the camera)
+v4l2-ctl -d /dev/video0 --set-fmt-video=width=1920,height=1080,pixelformat=YUYV 2>/dev/null || echo "Resolution setting failed; using default values."
 fi
 ```
 
-#### 5.1.5.6 参数调节注意事项
+#### 5.1.5.6 Considerations for Parameter Tuning
 
-1. **兼容性测试**：不同摄像头支持的参数可能不同，建议先测试所有可用参数
-2. **环境适应性**：根据实际驾驶环境（白天/夜间/隧道）调整参数
-3. **性能平衡**：高分辨率和高帧率会增加计算负担，需平衡性能需求
-4. **稳定性优先**：自动驾驶应用优先考虑图像稳定性和可靠性
+1. **Compatibility Testing:** Different cameras may support different parameters; it is recommended to test all available parameters first.
+2. **Environmental Adaptability:** Adjust parameters according to the actual driving environment (daytime, nighttime, or tunnels).
+3. **Performance Balance:** High resolutions and high frame rates increase computational load; it is necessary to balance these performance requirements.
+4. **Prioritizing Stability:** For autonomous driving applications, image stability and reliability take precedence.
 
-#### 5.1.5.7 调试和故障排除
+#### 5.1.5.7 Debugging and Troubleshooting
 
-如果摄像头参数调节出现问题，可以使用以下命令调试：
+If issues arise during camera parameter tuning, the following commands can be used for debugging:
 
 ```bash
-# 查看所有支持的参数和当前值
+# View all supported parameters and their current values
 v4l2-ctl -d /dev/video0 --list-ctrls-menus
 
-# 重置所有参数为默认值
+# Reset all parameters to their default values
 v4l2-ctl -d /dev/video0 --all
 
-# 测试摄像头效果
+# Test the camera feed
 ffplay /dev/video0
 
-# 检查参数设置是否生效
+# Verify if parameter settings have taken effect
 v4l2-ctl -d /dev/video0 --get-ctrl=exposure_auto,white_balance_temperature_auto,brightness,contrast
 ```
 
-### 5.2 传感器配置
+### 5.2 Sensor Configuration
 
-在PC平台上，默认情况下`sensord`进程不会启动，因为PC通常没有内置的IMU（惯性测量单元）、GPS等自动驾驶所需的传感器。
+On PC platforms, the `sensord` process does not start by default, as PCs typically lack the built-in sensors—such as IMUs (Inertial Measurement Units) and GPS—required for autonomous driving. #### 5.2.1 Understanding Sensor Support
 
-#### 5.2.1 了解传感器支持
-
-查看`sensord`配置以了解支持的传感器类型：
+Inspect the `sensord` configuration to identify the supported sensor types:
 
 ```bash
-# 查看传感器配置文件
+# View the sensor configuration file
 cat system/sensord/sensord.py
 ```
 
-#### 5.2.2 连接外部传感器
+#### 5.2.2 Connecting External Sensors
 
-如果需要连接外部传感器（如USB GPS、IMU模块等），可以：
+If you need to connect external sensors (such as a USB GPS, IMU module, etc.), you can:
 
-1. **启用sensord进程**：
-   ```bash
-   # 修改process_config.py，将sensord的enabled参数改为True
-   sed -i 's/enabled=not PC/enabled=True/' system/manager/process_config.py
-   ```
+1. **Enable the `sensord` process**:
+```bash
+# Modify process_config.py to set the 'enabled' parameter for sensord to True
+sed -i 's/enabled=not PC/enabled=True/' system/manager/process_config.py
+```
 
-2. **安装传感器驱动**：
-   - 对于USB GPS：安装`gpsd`和`gpsd-clients`
-     ```bash
-     sudo apt-get install -y gpsd gpsd-clients
-     ```
-   - 对于IMU模块：根据具体型号安装相应的驱动
+2. **Install sensor drivers**:
+- For a USB GPS: Install `gpsd` and `gpsd-clients`.
+```bash
+sudo apt-get install -y gpsd gpsd-clients
+```
+- For an IMU module: Install the appropriate drivers corresponding to the specific model.
 
-3. **配置传感器连接**：
-   - 修改`sensord`代码以支持新的传感器
-   - 配置传感器的设备路径和参数
+3. **Configure sensor connections**:
+- Modify the `sensord` code to support the new sensor.
+- Configure the device path and parameters for the sensor.
 
-#### 5.2.3 模拟传感器数据（可选）
+#### 5.2.3 Simulating Sensor Data (Optional)
 
-在没有实际传感器的情况下，可以使用模拟数据：
+In the absence of actual sensors, you can use simulated data:
 
 ```bash
-# 设置模拟传感器模式
+# Set the simulated sensor mode
 export SIMULATE_SENSORS=1
 ```
 
-这会让系统使用模拟的IMU、GPS等数据进行测试。
+This instructs the system to use simulated data (for IMU, GPS, etc.) for testing purposes.
 
-### 5.3 PANDA设备配置
+### 5.3 PANDA Device Configuration
 
-PANDA是carrotpilot系统的核心硬件组件，负责与车辆CAN总线通信，接收车辆状态信息并发送控制命令。以下是PANDA设备的详细分析：
+PANDA is the core hardware component of the carrotpilot system; it is responsible for communicating with the vehicle's CAN bus, receiving vehicle status information, and transmitting control commands. The following is a detailed analysis of PANDA devices:
 
-#### 5.3.1 支持的PANDA设备类型
+#### 5.3.1 Supported PANDA Device Types
 
-在当前代码分支中，定义了以下PANDA设备类型（定义于`cereal/log.capnp`）：
+In the current code branch, the following PANDA device types are defined (defined in `cereal/log.capnp`):
 
-| 设备类型 | 描述 | 支持状态 |
-|---------|------|---------|
-| unknown | 未知设备 | 不支持 |
-| whitePanda | 白色PANDA | 不支持（Legacy设备） |
-| greyPanda | 灰色PANDA | 不支持（Legacy设备） |
-| blackPanda | 黑色PANDA | 不支持（Legacy设备） |
-| pedal | 踏板设备 | 不支持 |
-| uno | 第一代设备 | 不支持 |
-| dos | 第二代设备 | 不支持 |
-| redPanda | 红色PANDA | 支持 |
-| redPandaV2 | 红色PANDA V2 | 支持 |
-| tres | 第三代设备 | 支持 |
-| cuatro | 第四代设备 | 支持 |
+| Device Type | Description | Support Status |
+|-------------|-------------|----------------|
+| unknown     | Unknown Device | Not Supported |
+| whitePanda  | White PANDA | Not Supported (Legacy Device) |
+| greyPanda   | Grey PANDA | Not Supported (Legacy Device) |
+| blackPanda  | Black PANDA | Not Supported (Legacy Device) |
+| pedal       | Pedal Device | Not Supported |
+| uno         | 1st Generation Device | Not Supported |
+| dos         | 2nd Generation Device | Not Supported |
+| redPanda    | Red PANDA | Supported |
+| redPandaV2  | Red PANDA V2 | Supported |
+| tres        | 3rd Generation Device | Supported |
+| cuatro      | 4th Generation Device | Supported |
 
-#### 5.3.2 当前分支的实际支持情况
+#### 5.3.2 Actual Support Status in the Current Branch
 
-虽然代码中定义了11种PANDA设备类型，但在当前分支中，实际仅支持基于H7芯片的设备：
+Although 11 PANDA device types are defined in the code, in the current branch, only devices based on the H7 chip are actually supported:
 
 ```python
 # panda/python/__init__.py
@@ -907,75 +893,71 @@ H7_DEVICES = [HW_TYPE_RED_PANDA, HW_TYPE_TRES, HW_TYPE_CUATRO]
 SUPPORTED_DEVICES = H7_DEVICES
 ```
 
-具体支持的设备为：
+The specific supported devices are:
 - redPanda
 - tres
 - cuatro
 
-这些设备使用STM32H7系列芯片，具有更高的性能和更丰富的功能。
+These devices utilize the STM32H7 series chips, offering higher performance and a richer feature set. #### 5.3.3 Legacy Device Support Status
 
-#### 5.3.3 Legacy设备支持状态
+Legacy devices (devices not utilizing the H7 chip—such as whitePanda, greyPanda, blackPanda, etc.) are no longer supported in the current branch. The primary limitations include:
 
-Legacy设备（非H7芯片的设备，如whitePanda、greyPanda、blackPanda等）在当前分支中已不再支持，主要限制包括：
+1. **Connection Restrictions**: Attempting to connect a Legacy device will result in an error being raised within the `get_mcu_type()` method:
+```python
+def get_mcu_type(self) -> McuType:
+hw_type = self.get_type()
+if hw_type in Panda.H7_DEVICES:
+return McuType.H7
+raise ValueError(f"unknown HW type: {hw_type}")
+```
 
-1. **连接限制**：尝试连接Legacy设备时，会在`get_mcu_type()`方法中抛出错误：
-   ```python
-   def get_mcu_type(self) -> McuType:
-     hw_type = self.get_type()
-     if hw_type in Panda.H7_DEVICES:
-       return McuType.H7
-     raise ValueError(f"unknown HW type: {hw_type}")
-   ```
+2. **Firmware Update Restrictions**: Firmware updates for Legacy devices are prohibited:
+```python
+def flash(self, fn=None, code=None, reconnect=True):
+# ...
+hw_type = self.get_type()
+if hw_type not in self.SUPPORTED_DEVICES:
+raise RuntimeError(f"HW type {hw_type.hex()} is deprecated and can no longer be flashed.")
+```
 
-2. **固件更新限制**：禁止为Legacy设备更新固件：
-   ```python
-   def flash(self, fn=None, code=None, reconnect=True):
-     # ...
-     hw_type = self.get_type()
-     if hw_type not in self.SUPPORTED_DEVICES:
-       raise RuntimeError(f"HW type {hw_type.hex()} is deprecated and can no longer be flashed.")
-   ```
+#### 5.3.4 Usage Considerations for PANDA Devices
 
-#### 5.3.4 PANDA设备使用注意事项
+1. **Device Identification**: The system automatically identifies the type of connected PANDA device and verifies whether it is included in the list of supported devices.
+2. **Firmware Version**: Ensure that the PANDA firmware version in use is compatible with the current code branch.
+3. **Connection Method**: On x86 platforms, PANDA devices are typically connected via a USB interface.
+4. **Driver Requirements**: Ensure that the necessary USB drivers are installed on the system to support PANDA devices. #### 5.3.5 Viewing PANDA Device Information
 
-1. **设备识别**：系统会自动识别连接的PANDA设备类型，并检查是否在支持列表中。
-2. **固件版本**：确保使用与当前代码分支兼容的PANDA固件版本。
-3. **连接方式**：在X86平台上，PANDA设备通常通过USB接口连接。
-4. **驱动要求**：确保系统已安装必要的USB驱动以支持PANDA设备。
-
-#### 5.3.5 查看PANDA设备信息
-
-使用以下命令可以查看连接的PANDA设备信息：
+Use the following command to view information about a connected PANDA device:
 
 ```bash
-# 查看PANDA设备
+# View PANDA device details
 python -c "from panda import Panda; p = Panda(); print('Device type:', p.get_type()); print('Firmware version:', p.get_version()); p.close()"
 ```
 
-#### 5.3.6 故障排除
+#### 5.3.6 Troubleshooting
 
-如果遇到PANDA设备连接问题：
+If you encounter connection issues with the PANDA device:
 
-1. 检查设备是否为支持的H7设备类型
-2. 确认USB连接是否稳定
-3. 检查设备固件是否需要更新（仅支持H7设备）
-4. 查看系统日志以获取详细错误信息
+1. Check if the device is a supported H7 device type.
+2. Verify that the USB connection is stable.
+3. Check if the device firmware requires an update (supported for H7 devices only).
+4. Check the system logs for detailed error information.
 
-## 6. 项目架构与X86支持
+## 6. Project Architecture and X86 Support
 
-### 6.1 硬件抽象层 (HAL)
+### 6.1 Hardware Abstraction Layer (HAL)
 
-carrotpilot通过硬件抽象层（HAL）实现跨平台兼容性，允许上层代码无需关心底层硬件细节。HAL提供了统一的硬件接口，不同平台通过实现这些接口来提供特定的硬件功能。
+Carrotpilot achieves cross-platform compatibility through a Hardware Abstraction Layer (HAL), allowing higher-level code to operate without needing to concern itself with underlying hardware details. The HAL provides a unified set of hardware interfaces; different platforms implement these interfaces to provide their specific hardware functionalities.
 
-#### 6.1.1 硬件抽象层架构
+#### 6.1.1 Hardware Abstraction Layer Architecture
 
-- **HardwareBase**: 所有硬件平台的基类，定义了统一的硬件接口，包括设备信息获取、电源管理、网络信息等
-- **Pc**: X86平台的具体实现类，处理PC特有的硬件功能和限制
-- **Tici**: comma设备的实现类，处理comma设备特有的硬件功能
+- **HardwareBase**: The base class for all hardware platforms, defining unified hardware interfaces—including methods for retrieving device information, power management, network details, etc.
+- **Pc**: The concrete implementation class for the X86 platform, handling hardware functionalities and constraints specific to PCs.
+- **Tici**: The implementation class for comma devices, handling hardware functionalities specific to comma hardware.
 
-#### 6.1.2 平台检测机制
+#### 6.1.2 Platform Detection Mechanism
 
-系统通过多种方式检测当前运行环境，确保选择正确的硬件实现：
+The system employs various methods to detect the current operating environment, ensuring that the correct hardware implementation is selected:
 
 ```python
 # system/hardware/__init__.py
@@ -985,325 +967,254 @@ from openpilot.system.hardware.base import HardwareBase
 from openpilot.system.hardware.tici.hardware import Tici
 from openpilot.system.hardware.pc.hardware import Pc
 
-# 检测是否为comma设备（/TICI文件仅存在于comma设备上）
-TICI = os.path.isfile('/TICI')
-# PC = 非comma设备（包括所有X86平台和通用ARM平台）
-PC = not TICI
+# Detect if the device is a comma device (the /TICI file exists only on comma devices)
+TICI = os.path
+The HAL design enables easy hardware support expansion on the x86 platform:
+1. You can inherit from the `Pc` class to add new hardware functionalities.
+2. You can modify existing methods to support specific hardware configurations.
+3. You can adjust hardware behavior via environment variables or configuration files.
 
-# 根据平台选择相应的硬件实现
-if TICI:
-  HARDWARE = cast(HardwareBase, Tici())
-else:
-  HARDWARE = cast(HardwareBase, Pc())
-```
+For example, if you need to add support for a specific USB GPS module, you can extend the `get_network_info` method within the `Pc` class.
 
-这种检测机制确保了：
-- 在comma设备上使用针对硬件优化的Tici实现
-- 在X86平台上使用通用的Pc实现
-- 无需手动配置，系统自动识别硬件平台
+### 6.2 Process Management
 
-#### 6.1.3 PC硬件实现详解
+CarrotPilot utilizes a process manager (`managerd`) to launch, monitor, and manage all system processes. The process configurations for various platforms are defined in `system/manager/process_config.py`, ensuring that only the necessary processes are executed on the x86 platform. #### 6.2.1 Process Configuration Principles
 
-X86平台的硬件实现类`Pc`提供了以下核心功能：
+Process configuration adheres to the following principles:
+- **Platform Adaptation**: Enable or disable specific processes based on the hardware and functional limitations of different platforms.
+- **Resource Optimization**: Disable unnecessary processes on PCs to reduce resource consumption.
+- **Functional Integrity**: Ensure that core functionalities (such as model inference and the user interface) remain consistently available.
+- **Flexibility**: Allow for the adjustment of process configurations via environment variables and configuration files.
 
-```python
-# system/hardware/pc/hardware.py
-class Pc(HardwareBase):
-  def get_device_type(self):
-    return "pc"  # X86平台始终返回"pc"设备类型
+#### 6.2.2 Detailed Explanation of Processes Disabled on the X86 Platform
 
-  def reboot(self, reason=None):
-    print("REBOOT!")  # 在PC上仅打印重启信息，不实际执行
+The following processes are disabled by default on PCs:
 
-  def get_imei(self, slot):
-    return f"{random.randint(0, 1 << 32):015d}"  # 生成随机IMEI（PC无蜂窝网络）
+| Process Name | Functional Description | Reason for Disabling |
+|--------------|------------------------------------|-----------------------------------------------------------------|
+| `sensord`    | Sensor data collection and processing | PCs typically lack built-in sensors such as IMUs or GPS modules. |
+| `tombstoned` | Crash report generation and processing | A feature specific to comma devices; PCs utilize alternative crash reporting mechanisms. |
+| `updated`    | OTA system updates                   | A feature specific to comma devices; PCs utilize alternative update methods. |
+| `timed`      | Time synchronization service         | PCs utilize the operating system's native time synchronization mechanism. |
+| `qcomgpsd`   | Qualcomm GPS module processing       | Designed for the dedicated GPS modules found in comma devices. |
+| `ubloxd`     | u-blox GPS module processing         | Designed for the dedicated GPS modules found in comma devices. |
+| `pigeond`    | Advanced GPS feature processing      | A feature specific to comma devices. |
+| `micd`       | Microphone audio processing          | Typically unnecessary; can be disabled via LITE mode. |
 
-  def get_serial(self):
-    return "cccccccc"  # 默认序列号（PC无硬件序列号）
+#### 6.2.3 Core Processes Enabled on the X86 Platform
 
-  def get_network_type(self):
-    return NetworkType.wifi  # 默认网络类型（PC通常使用WiFi）
+The following core processes remain consistently enabled on PCs:
 
-  def get_network_strength(self, network_type):
-    return NetworkStrength.unknown  # 无法检测网络强度
+| Process Name | Functional Description                       | Importance |
+|--------------|----------------------------------------------|------------|
+| `managerd`   | Process manager; responsible for launching and monitoring other processes. | Core       |
+| `modeld`     | AI model inference process; handles visual and perception data. | Core       |
+| `ui`         | User interface process; displays driving assistance information. | Core       |
+| `loggerd`    | Logging process; saves system and driving data. | Core       |
+| `logmessaged`| Log message processing and distribution.       | Core       | `hardwared` | Hardware management process; handles hardware-related functions | Core |
+| `webcamerad` | USB camera data processing (when USE_WEBCAM=1) | Optional |
+| `camerad` | Dedicated camera data processing (when USE_WEBCAM=0) | Optional |
 
-  def get_current_power_draw(self):
-    return 0  # 无法检测当前功耗
-
-  def shutdown(self):
-    print("SHUTDOWN!")  # 在PC上仅打印关机信息，不实际执行
-
-  def set_screen_brightness(self, percentage):
-    pass  # PC不支持调整屏幕亮度
-
-  def get_screen_brightness(self):
-    return 0  # 默认亮度为0
-
-  def initialize_hardware(self):
-    pass  # PC无需特殊硬件初始化
-```
-
-#### 6.1.4 硬件功能映射
-
-| 功能类别 | X86平台实现 | comma设备实现 | 说明 |
-|---------|------------|--------------|------|
-| 设备信息 | 模拟数据 | 真实硬件信息 | PC无硬件序列号和IMEI |
-| 电源管理 | 仅打印信息 | 实际执行 | PC无专用电源管理接口 |
-| 网络信息 | 默认WiFi | 蜂窝网络/WiFi | PC通常使用WiFi连接 |
-| 屏幕控制 | 无操作 | 实际调整 | PC使用操作系统的屏幕控制 |
-| 传感器支持 | 需外部连接 | 内置传感器 | PC无内置IMU、GPS等传感器 |
-
-#### 6.1.5 硬件扩展性
-
-HAL设计允许X86平台轻松扩展硬件支持：
-1. 可以继承`Pc`类添加新的硬件功能
-2. 可以修改现有方法以支持特定的硬件配置
-3. 可以通过环境变量或配置文件调整硬件行为
-
-例如，如果需要添加对特定USB GPS模块的支持，可以扩展`Pc`类的`get_network_info`方法。
-
-### 6.2 进程管理
-
-carrotpilot使用进程管理器（managerd）来启动、监控和管理所有系统进程。在`system/manager/process_config.py`中，定义了针对不同平台的进程配置，确保在X86平台上只运行必要的进程。
-
-#### 6.2.1 进程配置原则
-
-进程配置遵循以下原则：
-- **平台适配**: 根据不同平台的硬件和功能限制，启用或禁用特定进程
-- **资源优化**: 在PC上禁用不需要的进程，减少资源消耗
-- **功能完整性**: 确保核心功能（如模型推理、用户界面）始终可用
-- **灵活性**: 允许通过环境变量和配置文件调整进程配置
-
-#### 6.2.2 X86平台禁用的进程详解
-
-以下进程在PC上默认禁用：
-
-| 进程名 | 功能描述 | 禁用原因 |
-|-------|---------|---------|
-| `sensord` | 传感器数据收集和处理 | PC通常没有内置的IMU、GPS等传感器 |
-| `tombstoned` | 崩溃报告生成和处理 | 针对comma设备的特定功能，PC上有其他崩溃报告机制 |
-| `updated` | OTA系统更新 | 针对comma设备的特定功能，PC上使用其他更新方式 |
-| `timed` | 时间同步服务 | PC使用操作系统的时间同步机制 |
-| `qcomgpsd` | Qualcomm GPS模块处理 | 针对comma设备的专用GPS模块 |
-| `ubloxd` | u-blox GPS模块处理 | 针对comma设备的专用GPS模块 |
-| `pigeond` | 高级GPS功能处理 | 针对comma设备的特定功能 |
-| `micd` | 麦克风音频处理 | 通常不需要，可通过LITE模式禁用 |
-
-#### 6.2.3 X86平台启用的核心进程
-
-以下核心进程在PC上始终启用：
-
-| 进程名 | 功能描述 | 重要性 |
-|-------|---------|-------|
-| `managerd` | 进程管理器，负责启动和监控其他进程 | 核心 |
-| `modeld` | AI模型推理进程，处理视觉和感知数据 | 核心 |
-| `ui` | 用户界面进程，显示驾驶辅助信息 | 核心 |
-| `loggerd` | 日志记录进程，保存系统和驾驶数据 | 核心 |
-| `logmessaged` | 日志消息处理和分发 | 核心 |
-| `hardwared` | 硬件管理进程，处理硬件相关功能 | 核心 |
-| `webcamerad` | USB摄像头数据处理（当USE_WEBCAM=1时） | 可选 |
-| `camerad` | 专用摄像头数据处理（当USE_WEBCAM=0时） | 可选 |
-
-#### 6.2.4 进程配置示例分析
+#### 6.2.4 Analysis of Process Configuration Examples
 
 ```python
 # system/manager/process_config.py
 from openpilot.system.hardware import PC, TICI
 
-# 传感器进程 - 在PC上禁用
+# Sensor process - Disabled on PC
 PythonProcess("sensord", "system.sensord.sensord", only_onroad, enabled=not PC)
 
-# 时间同步进程 - 在PC上禁用（使用系统时间）
+# Time synchronization process - Disabled on PC (uses system time)
 PythonProcess("timed", "system.timed", always_run, enabled=not PC)
 
-# 崩溃报告进程 - 在PC上禁用
+# Crash reporting process - Disabled on PC
 PythonProcess("tombstoned", "system.tombstoned", always_run, enabled=not PC)
 
-# 系统更新进程 - 在PC上禁用
+# System update process - Disabled on PC
 PythonProcess("updated", "system.updated.updated", only_offroad, enabled=not PC)
 
-# USB摄像头支持 - 当USE_WEBCAM=1时启用
+# USB camera support - Enabled when USE_WEBCAM=1
 PythonProcess("webcamerad", "tools.webcam.camerad", driverview, enabled=WEBCAM)
 
-# 专用摄像头支持 - 当USE_WEBCAM=0时启用
+# Dedicated camera support - Enabled when USE_WEBCAM=0
 NativeProcess("camerad", "system/camerad", ["./camerad"], driverview, enabled=not WEBCAM)
 
-# 模型推理进程 - 始终启用
+# Model inference process - Always enabled
 PythonProcess("modeld", "selfdrive.modeld.modeld", only_onroad)
 
-# 用户界面进程 - 始终启用
+# User interface process - Always enabled
 PythonProcess("ui", "selfdrive.ui.ui", always_run)
 ```
 
-#### 6.2.5 进程配置修改方法
+#### 6.2.5 Methods for Modifying Process Configuration
 
-如果需要调整进程配置，可以：
+If you need to adjust the process configuration, you can:
 
-1. **临时修改环境变量**：
-   ```bash
-   # 启用模拟传感器数据
-   export SIMULATE_SENSORS=1
+1. **Temporarily modify environment variables**:
+```bash
+# Enable simulated sensor data
+export SIMULATE_SENSORS=1
 
-   # 启用USB摄像头支持
-   export USE_WEBCAM=1
-   ```
+# Enable USB camera support
+export USE_WEBCAM=1
+```
 
-2. **永久修改配置文件**：
-   ```bash
-   # 编辑进程配置文件
-   nano system/manager/process_config.py
+2. **Permanently Modify Configuration Files**:
+```bash
+# Edit the process configuration file
+nano system/manager/process_config.py
 
-   # 启用特定进程（例如sensord）
-   PythonProcess("sensord", "system.sensord.sensord", only_onroad, enabled=True)
-   ```
+# Enable a specific process (e.g., sensord)
+PythonProcess("sensord", "system.sensord.sensord", only_onroad, enabled=True)
+```
 
-3. **通过命令行参数控制**：
-   ```bash
-   # 使用轻量级模式（禁用部分功能）
-   export LITE=1
-   ```
+3. **Control via Command-Line Arguments**:
+```bash
+# Use Lite Mode (disables certain features)
+export LITE=1
+```
 
-#### 6.2.6 进程状态监控
+#### 6.2.6 Process Status Monitoring
 
-在PC上，可以使用以下命令监控进程状态：
+On a PC, you can use the following commands to monitor process status:
 
 ```bash
-# 查看所有carrotpilot进程
+# View all carrotpilot processes
 ps aux | grep -E "python.*openpilot|modeld|loggerd|camerad"
 
-# 查看进程日志
+# View process logs
 ls -la /tmp/openpilot/*.log
 
 tail -f /tmp/openpilot/manager.log
 ```
 
-#### 6.2.7 自定义进程配置
+#### 6.2.7 Custom Process Configuration
 
-对于高级用户，可以创建自定义进程配置：
+For advanced users, custom process configurations can be created:
 
-1. **创建自定义配置文件**：
-   ```bash
-   cp system/manager/process_config.py system/manager/process_config_custom.py
-   ```
+1. **Create a Custom Configuration File**:
+```bash
+cp system/manager/process_config.py system/manager/process_config_custom.py
+```
 
-2. **修改配置**：
-   ```python
-   # 添加自定义进程
-   PythonProcess("my_custom_process", "my_custom.module", always_run)
-   ```
+2. **Modify the Configuration**:
+```python
+# Add a custom process
+PythonProcess("my_custom_process", "my_custom.module", always_run)
+```
 
-3. **使用自定义配置**：
-   ```bash
-   export PROCESS_CONFIG="system/manager/process_config_custom.py"
-   ```
+3. **Use the Custom Configuration**:
+```bash
+export PROCESS_CONFIG="system/manager/process_config_custom.py"
+```
 
-这种灵活性允许用户根据自己的需求调整系统功能和资源使用。
+This flexibility allows users to tailor system functionality and resource usage according to their specific needs.
 
-### 6.3 UI适配
+### 6.3 UI Adaptation
 
-UI模块针对PC平台有特殊处理：
-- **鼠标支持**: 处理鼠标事件（点击、拖动等）
-- **窗口模式**: 在PC上以窗口模式运行，而不是全屏
-- **键盘输入**: 支持键盘快捷键和输入
-- **分辨率适配**: 自动适应不同屏幕分辨率
-- **缩放支持**: 可以通过SCALE环境变量调整UI缩放比例
+The UI module includes specific handling for the PC platform:
+- **Mouse Support**: Handles mouse events (clicks, drags, etc.)
+- **Windowed Mode**: Runs in a windowed mode on PC, rather than full-screen
+- **Keyboard Input**: Supports keyboard shortcuts and text input
+- **Resolution Adaptation**: Automatically adapts to different screen resolutions
+- **Scaling Support**: UI scaling can be adjusted via the `SCALE` environment variable
 
-### 6.4 通信机制
+### 6.4 Communication Mechanism
 
-carrotpilot使用进程间通信（IPC）来协调各个模块。在X86平台上：
+carrotpilot utilizes Inter-Process Communication (IPC) to coordinate its various modules. On the x86 Platform:
 
-#### 6.4.1 ZMQ替代msgq
+#### 6.4.1 ZMQ as a Replacement for msgq
 
-- **原因**: msgq在Linux PC上的支持有限，而ZMQ提供了更广泛的跨平台支持
-- **配置**: 通过`ZMQ=1`环境变量启用ZMQ
-- **优势**: ZMQ提供更灵活的通信模式（发布-订阅、请求-响应等）
+- **Reason**: Support for `msgq` on Linux PCs is limited, whereas ZMQ offers broader cross-platform support.
+- **Configuration**: Enable ZMQ via the `ZMQ=1` environment variable.
+- **Advantages**: ZMQ provides more flexible communication patterns (Publish-Subscribe, Request-Reply, etc.).
 
-#### 6.4.2 架构检测
+#### 6.4.2 Architecture Detection
 
-项目在构建时自动检测架构：
+The project automatically detects the architecture during the build process:
 
 ```python
 # SConstruct
 import subprocess
 import platform
 
-# 检测架构
+# Detect architecture
 arch = subprocess.check_output(["uname", "-m"], encoding='utf8').rstrip()
 if platform.system() == "Darwin":
-  arch = "Darwin"
+arch = "Darwin"
 elif arch == "aarch64" and os.path.isfile('/TICI'):
-  arch = "larch64"
+arch = "larch64"
 
-# 确保架构受支持
+# Ensure architecture is supported
 assert arch in [
-  "larch64",  # linux tici arm64
-  "aarch64",  # linux pc arm64
-  "x86_64",   # linux pc x64
-  "Darwin",   # macOS arm64 (x86 not supported)
+"larch64",  # Linux TICI ARM64
+"aarch64",  # Linux PC ARM64
+"x86_64",   # Linux PC x64
+"Darwin",   # macOS ARM64 (x86 not supported)
 ]
 ```
 
-### 6.5 X86平台限制
+### 6.5 X86 Platform Limitations
 
-由于硬件差异，X86平台存在以下限制：
-- 没有内置的IMU、GPS等传感器
-- 没有蜂窝网络支持
-- 没有专用的摄像头接口
-- 部分comma设备特有的功能不可用
+Due to hardware differences, the x86 platform is subject to the following limitations:
+- No built-in sensors (e.g., IMU, GPS).
+- No cellular network support.
+- No dedicated camera interfaces.
+- Certain features specific to comma devices are unavailable.
 
-## 7. 测试和调试
+## 7. Testing and Debugging
 
-### 7.1 运行测试
+### 7.1 Running Tests
 
-carrotpilot 使用 pytest 进行测试。根据测试类型和范围，可以使用不同的命令：
+carrotpilot uses `pytest` for testing. Depending on the type and scope of the testing, different commands can be used:
 
-#### 7.1.1 运行所有测试
+#### 7.1.1 Running All Tests
 
 ```bash
-# 运行所有Python测试
+# Run all Python tests
 pytest -xvs
 ```
 
-#### 7.1.2 运行特定模块测试
+#### 7.1.2 Running Tests for Specific Modules
 
 ```bash
-# 运行通用模块测试
+# Run tests for the common module
 pytest -xvs common/tests/
 
-# 运行系统模块测试
+# Run tests for the system module
 pytest -xvs system/tests/
 
-# 运行硬件相关测试（仅适用于PC硬件适配测试）
+# Run hardware-related tests (applicable only to PC hardware adaptation testing)
 pytest -xvs system/hardware/tests/
 
-# 运行管理器测试
+# Run tests for the manager module
 pytest -xvs system/manager/test/
 
-# 运行日志消息测试
+# Run tests for log messages
 pytest -xvs system/tests/test_logmessaged.py
 ```
 
-#### 7.1.3 运行特定测试用例
+#### 7.1.3 Running Specific Test Cases
 
 ```bash
-# 运行特定的测试类和方法
+# Run a specific test class and method
 pytest -xvs system/tests/test_logmessaged.py::TestLogmessaged::test_simple_log
 ```
 
-#### 7.1.4 运行测试的注意事项
+#### 7.1.4 Notes on Running Tests
 
-- `-x` 参数：在第一个失败的测试后停止运行
-- `-v` 参数：详细输出测试结果
-- `-s` 参数：显示测试中的打印输出
-- 在PC上运行时，部分硬件相关测试可能会失败，这是预期行为，因为PC缺乏某些硬件组件
+- `-x` argument: Stops execution after the first failed test.
+- `-v` argument: Provides verbose output of test results.
+- `-s` argument: Displays print statements generated during tests.
+- When running on a PC, some hardware-related tests may fail; this is expected behavior, as a PC lacks certain hardware components.
 
-### 7.2 日志系统
+### 7.2 Logging System
 
-carrotpilot 使用 `swaglog` 作为日志系统，提供了灵活的日志记录和查看方式。
+carrotpilot utilizes `swaglog` as its logging system, offering flexible methods for logging and viewing logs.
 
-#### 7.2.1 日志位置
+#### 7.2.1 Log Location
 
-carrotpilot 在PC环境下使用分层的日志存储结构：
+In a PC environment, carrotpilot employs a hierarchical structure for log storage:
 
 - **进程临时日志**：存储在 `/tmp/openpilot/` 目录下，以进程名命名（如 `manager.log`、`modeld.log`）
 - **Swaglog系统日志**：存储在 `~/.comma/log/` 目录下（对应 `Paths.swaglog_root()`）
